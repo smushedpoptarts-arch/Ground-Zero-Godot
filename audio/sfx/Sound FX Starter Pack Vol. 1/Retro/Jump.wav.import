@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://jxr3hod5bfou"
+path="res://.godot/imported/Jump.wav-91d0c34897d49504203a4681925c2675.sample"
+
+[deps]
+
+source_file="res://audio/sfx/Sound FX Starter Pack Vol. 1/Retro/Jump.wav"
+dest_files=["res://.godot/imported/Jump.wav-91d0c34897d49504203a4681925c2675.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

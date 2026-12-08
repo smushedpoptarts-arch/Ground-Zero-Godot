@@ -1,49 +1,48 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene format=3 uid="uid://nlnhcq8k26be"]
 
-[ext_resource type="Script" path="res://scripts/Player.gd" id="1_player"]
-[ext_resource type="Script" path="res://scripts/health.gd" id="2_health"]
-[ext_resource type="Script" path="res://scripts/player_xp.gd" id="3_xp"]
-[ext_resource type="Script" path="res://scripts/player_stats.gd" id="4_stats"]
-[ext_resource type="Script" path="res://scripts/player_weapon.gd" id="5_weapon"]
+[ext_resource type="Script" uid="uid://blfm3bcb5ulq4" path="res://scripts/Player.gd" id="1_player"]
+[ext_resource type="Script" uid="uid://c3b6evjkftrvi" path="res://scripts/health.gd" id="2_health"]
+[ext_resource type="Script" uid="uid://v6kkwch4ph0w" path="res://scripts/player_xp.gd" id="3_xp"]
+[ext_resource type="Script" uid="uid://b0h0ee6fpmdjy" path="res://scripts/player_stats.gd" id="4_stats"]
+[ext_resource type="Script" uid="uid://d2hh4tfuccfsy" path="res://scripts/player_weapon.gd" id="5_weapon"]
 [ext_resource type="PackedScene" path="res://scenes/bullet.tscn" id="6_bullet"]
 [ext_resource type="PackedScene" path="res://scenes/rocket.tscn" id="7_rocket"]
 [ext_resource type="PackedScene" path="res://scenes/flame_jet.tscn" id="8_flame"]
+[ext_resource type="PackedScene" path="res://scenes/grenade.tscn" id="9_grenade"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
 radius = 14.0
 
-[node name="Player" type="CharacterBody2D"]
-scale = Vector2(1.75, 1.75)
-collision_layer = 1
+[node name="Player" type="CharacterBody2D" unique_id=962221863]
 collision_mask = 28
 script = ExtResource("1_player")
 
-[node name="Health" type="Node" parent="."]
+[node name="Health" type="Node" parent="." unique_id=396089632]
 script = ExtResource("2_health")
-max_health = 5
 invincibility_time = 0.5
 
-[node name="PlayerXP" type="Node" parent="."]
+[node name="PlayerXP" type="Node" parent="." unique_id=1999151885]
 script = ExtResource("3_xp")
 
-[node name="PlayerStats" type="Node" parent="."]
+[node name="PlayerStats" type="Node" parent="." unique_id=1654512987]
 script = ExtResource("4_stats")
 
-[node name="PlayerWeapon" type="Node" parent="."]
+[node name="PlayerWeapon" type="Node" parent="." unique_id=1128323363]
 script = ExtResource("5_weapon")
 bullet_scene = ExtResource("6_bullet")
 rocket_scene = ExtResource("7_rocket")
 flame_jet_scene = ExtResource("8_flame")
+grenade_scene = ExtResource("9_grenade")
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1003119621]
 offset = Vector2(0, 2)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1313915912]
 shape = SubResource("CircleShape2D_body")
 
-[node name="WeaponPivot" type="Node2D" parent="."]
+[node name="WeaponPivot" type="Node2D" parent="." unique_id=353065223]
 
-[node name="WeaponSprite" type="Sprite2D" parent="WeaponPivot"]
+[node name="WeaponSprite" type="Sprite2D" parent="WeaponPivot" unique_id=871987776]
 centered = false
 
-[node name="Muzzle" type="Marker2D" parent="WeaponPivot"]
+[node name="Muzzle" type="Marker2D" parent="WeaponPivot" unique_id=1541699526]

@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bf6hoig0jorqs"
+path="res://.godot/imported/Whoosh Cyberwave.wav-1dfc2ed3de7e1fd5b5067cd511f60768.sample"
+
+[deps]
+
+source_file="res://audio/sfx/Sound FX Starter Pack Vol. 1/Motions and Impacts/Whoosh Cyberwave.wav"
+dest_files=["res://.godot/imported/Whoosh Cyberwave.wav-1dfc2ed3de7e1fd5b5067cd511f60768.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

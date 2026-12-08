@@ -10,6 +10,8 @@ signal upgrade_chosen(upgrade_id: String)
 var _choices: Array[Dictionary] = []
 var _buttons: Array[Button] = []
 var _focused_index: int = 0
+## Which slot of the CURRENT draft has been taken. -1 means none yet.
+var _chosen_index: int = -1
 
 
 func _ready() -> void:
@@ -31,7 +33,8 @@ func _ready() -> void:
 func show_choices(level: int, choices: Array[Dictionary]) -> void:
 	_choices = choices
 	_focused_index = 0
-	title_label.text = "Level %d — Choose an upgrade\n[D-pad / stick] move   [A] confirm" % level
+	_chosen_index = -1
+	title_label.text = "Level %d — Choose an upgrade\n[D-pad] move   [A] confirm" % level
 	for i in _buttons.size():
 		if i < choices.size():
 			_buttons[i].visible = true
@@ -53,9 +56,22 @@ func choose_index(index: int) -> void:
 	_choose(index)
 
 
+## True for an analogue stick direction. The ui_up/ui_down actions carry both
+## the d-pad and the left stick axes, and a stick still held from moving when
+## the draft opens would otherwise walk the focus and pick the wrong card.
+## The panel takes the d-pad, the keys and the A button; it ignores the stick.
+func _is_stick(event: InputEvent) -> bool:
+	return event is InputEventJoypadMotion
+
+
 func handle_ui_input(event: InputEvent) -> bool:
 	if not visible:
 		return false
+
+	if _is_stick(event):
+		# Swallow it so it cannot fall through to anything else, but move nothing.
+		get_viewport().set_input_as_handled()
+		return true
 
 	if event.is_action_pressed("ui_up"):
 		_move_focus(-1)
@@ -119,5 +135,16 @@ func _highlight_focus() -> void:
 func _choose(index: int) -> void:
 	if index < 0 or index >= _choices.size():
 		return
-	upgrade_chosen.emit(_choices[index]["id"])
+	# One press must give ONE card. The keyboard path (_unhandled_input) and the
+	# button's own `pressed` signal can both fire for a single key press, which
+	# spent the card on one choice and then silently ignored the second.
+	# Guard the frame so a double delivery cannot happen.
+	# Keyed on the draft itself, not on wall-clock time: a fast test or a fast
+	# player clicking the next card immediately must not be swallowed. A fresh
+	# show_choices() is a fresh draft, and only that draft can be chosen once.
+	if index == _chosen_index:
+		return
+	_chosen_index = index
+	var chosen: String = _choices[index]["id"]
+	upgrade_chosen.emit(chosen)
 	hide_panel()

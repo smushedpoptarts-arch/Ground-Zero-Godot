@@ -24,8 +24,20 @@ func _process(delta: float) -> void:
 	var spawners_remaining := _count_spawners()
 	time_updated.emit(_elapsed, spawners_remaining)
 
-	if spawners_remaining <= 0:
+	# Objectives are side missions now: they pay bonus XP and never hold the
+	# level shut. The gravestones are the only thing that finishes a level, and
+	# destroying the last one calls notify_level_cleared() directly.
+	if spawners_remaining <= 0 and _graves_left() <= 0:
 		_end_mission()
+
+
+## Graves still standing. Zero on a board with none, so it cannot stall.
+func _graves_left() -> int:
+	var count := 0
+	for node in get_tree().get_nodes_in_group("gravestone_guardians"):
+		if is_instance_valid(node):
+			count += 1
+	return count
 
 
 func _count_spawners() -> int:
@@ -41,6 +53,17 @@ func _end_mission() -> void:
 		return
 	_ended = true
 	mission_completed.emit()
+
+	# The run is a series of levels; clear this one and move on.
+	var levels := get_tree().get_first_node_in_group("level_manager")
+	if levels != null and levels.has_method("notify_level_cleared"):
+		levels.notify_level_cleared()
+
+
+## Called by LevelManager when a new level starts.
+func reset_timer() -> void:
+	_ended = false
+	time_updated.emit(_elapsed, _count_spawners())
 
 
 func get_elapsed_time() -> float:

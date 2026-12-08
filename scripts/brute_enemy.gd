@@ -6,7 +6,7 @@ const SpriteFactory = preload("res://scripts/sprite_factory.gd")
 @export var charge_windup: float = 0.5
 @export var charge_duration: float = 0.65
 @export var charge_cooldown: float = 1.8
-@export var contact_damage: int = 2
+@export var contact_damage: int = 20
 @export var contact_range: float = 36.0
 
 enum ChargePhase { NONE, WINDUP, DASH }
@@ -29,8 +29,13 @@ func _ready() -> void:
 
 
 func _setup_sprite() -> void:
-	sprite.sprite_frames = SpriteFactory.create_zombie_brute_frames()
-	sprite.play(&"idle")
+	# Drawn from the pack's own folders, one animation per folder. The frames
+	# arrive already trimmed and standing 62px tall, so no scale maths here.
+	# Zombie Villager 2 — the one zombie pack not already on the board.
+	# The Minotaur is quarantined and out of the game.
+	if not use_pack("Zombie_Villager_2"):
+		use_sheet("neutral_ghoulie")
+	sprite.play(&"walk")
 
 
 func _get_combat_velocity(delta: float, player: Node2D) -> Vector2:

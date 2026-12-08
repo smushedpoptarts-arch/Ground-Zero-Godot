@@ -4,7 +4,7 @@ signal health_changed(current: int, maximum: int)
 signal damaged(amount: int, remaining: int)
 signal died
 
-@export var max_health: int = 5
+@export var max_health: int = 50
 @export var invincibility_time: float = 0.0
 
 var current_health: int = 0

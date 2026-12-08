@@ -15,6 +15,13 @@ var _bob := 0.0
 
 
 func _ready() -> void:
+	# Never leave a pickup lying around for a weapon the player already has.
+	var owner_player := get_tree().get_first_node_in_group("player")
+	if owner_player != null and owner_player.has_node("PlayerWeapon"):
+		var w := owner_player.get_node("PlayerWeapon")
+		if w.has_method("owns") and w.owns(weapon_type):
+			call_deferred("queue_free")
+			return
 	body_entered.connect(_on_body_entered)
 	collision_layer = 0
 	collision_mask = 1

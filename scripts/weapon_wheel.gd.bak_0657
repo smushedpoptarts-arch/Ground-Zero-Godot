@@ -1,0 +1,349 @@
+extends CanvasLayer
+
+## Weapon wheel. Hold the swap button to open it, pick with the stick or
+## d-pad, release to switch. Shows an icon and stats for each owned weapon so
+## it's clear why you'd use one over another.
+
+const PlayerWeaponScript = preload("res://scripts/player_weapon.gd")
+
+## The wheel is laid out from the weapon count, not a fixed radius: with nine
+## guns on a 130px circle the slots sat on top of each other. `slot_size` is the
+## largest a slot gets; both it and the radius shrink to keep the ring readable
+## and on screen as more guns are picked up.
+@export var wheel_radius: float = 130.0
+@export var slot_size: float = 96.0
+
+## The smallest a slot may get before the wheel stops shrinking and grows the
+## radius instead: below this the name and stats stop being readable.
+const SLOT_MIN := 78.0
+## How much room a slot needs beyond its own width, as a share of it, so the
+## gaps between slots never close up.
+const SLOT_GAP := 1.22
+## The radius never grows past this, or the outer slots leave the screen.
+const RADIUS_MAX := 250.0
+
+## The slot size and radius actually used for this many weapons.
+var _slot_px: float = 96.0
+var _radius_px: float = 130.0
+
+var _open: bool = false
+var _weapon: Node
+var _player: Node
+var _root: Control
+var _title: Label
+var _slots: Array[Control] = []
+var _selected: int = 0
+
+
+func _ready() -> void:
+	layer = 25
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group("weapon_wheel")
+	_build_ui()
+	visible = false
+
+
+func _build_ui() -> void:
+	_root = Control.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
+
+	# Dim the game behind the wheel.
+	var dim := ColorRect.new()
+	dim.color = Color(0.0, 0.0, 0.0, 0.45)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(dim)
+
+	_title = Label.new()
+	_title.text = "WEAPONS"
+	_title.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_title.offset_left = -120.0
+	_title.offset_right = 120.0
+	_title.offset_top = 40.0
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title.add_theme_font_size_override("font_size", 26)
+	_title.add_theme_color_override("font_color", Color(0.95, 0.9, 0.7))
+	_title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
+	_title.add_theme_constant_override("outline_size", 6)
+	_root.add_child(_title)
+
+
+## Open the wheel and lay out a slot for each owned weapon.
+func open_wheel() -> void:
+	_bind()
+	if _weapon == null:
+		return
+	# Survival holds one weapon: a wheel to swap between one gun is noise.
+	var gm := get_node_or_null("/root/GameMode")
+	if gm != null and gm.is_survival():
+		return
+	_clear_slots()
+
+	var owned: Array = _weapon.owned
+	var current: int = owned.find(_weapon.current_type)
+	_selected = maxi(current, 0)
+
+	_root.size = get_viewport().get_visible_rect().size
+	var center := _root.size * 0.5
+	_fit_ring(owned.size(), _root.size)
+	for i in owned.size():
+		var type: int = owned[i]
+		var slot := _make_slot(type)
+		_root.add_child(slot)
+		_slots.append(slot)
+
+		# Spread slots around a circle, or in a row for one weapon.
+		var pos := center
+		if owned.size() > 1:
+			var angle := -PI * 0.5 + (TAU / float(owned.size())) * float(i)
+			pos = center + Vector2(cos(angle), sin(angle)) * _radius_px
+		slot.position = pos - Vector2(_slot_px, _slot_px) * 0.5
+
+	_open = true
+	visible = true
+	_highlight()
+
+
+## Work out the slot size and ring radius for `count` weapons.
+##
+## Two slots on a circle sit (TAU / count) radians apart, so the chord between
+## neighbouring slot centres is 2 * r * sin(PI / count). That chord has to clear
+## the slot width, or the boxes overlap. So the radius is derived from the count
+## rather than typed in, and the slot shrinks only until SLOT_MIN before the
+## radius takes over.
+func _fit_ring(count: int, viewport_size: Vector2) -> void:
+	if count <= 1:
+		_slot_px = slot_size
+		_radius_px = wheel_radius
+		return
+
+	# Shrink the slot first, so a full rack stays compact instead of ballooning.
+	var shrink: float = clampf(1.0 - float(count - 4) * 0.03, 0.72, 1.0)
+	_slot_px = maxf(slot_size * shrink, SLOT_MIN)
+
+	# The radius the chord needs for the slots to clear each other.
+	var needed: float = (_slot_px * SLOT_GAP) * 0.5 / sin(PI / float(count))
+	_radius_px = clampf(needed, wheel_radius, RADIUS_MAX)
+
+	# Never let the ring run off the screen: the outermost slot's far corner has
+	# to stay inside the viewport with a margin for the title.
+	var margin: float = _slot_px * 0.5 + 24.0
+	var room: float = minf(viewport_size.x, viewport_size.y) * 0.5 - margin
+	if room > 40.0:
+		_radius_px = minf(_radius_px, room)
+
+
+func close_wheel(apply: bool) -> void:
+	if not _open:
+		return
+	if apply and _weapon != null:
+		_weapon.select_index(_selected)
+	_open = false
+	visible = false
+	_clear_slots()
+
+
+func _clear_slots() -> void:
+	for slot in _slots:
+		if is_instance_valid(slot):
+			slot.queue_free()
+	_slots.clear()
+
+
+func _make_slot(type: int) -> Control:
+	# Everything inside the slot is sized from _slot_px, so a smaller box gets
+	# smaller text instead of spilling its name out over its neighbours.
+	var k: float = _slot_px / 96.0
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(_slot_px, _slot_px)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.07, 0.09, 0.07, 0.94)
+	style.border_color = Color(0.45, 0.52, 0.35, 0.9)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(8)
+	style.set_content_margin_all(4.0 * k)
+	panel.add_theme_stylebox_override("panel", style)
+
+	var vbox := VBoxContainer.new()
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_theme_constant_override("separation", maxi(int(round(2.0 * k)), 1))
+	panel.add_child(vbox)
+
+	var name_label := Label.new()
+	name_label.text = PlayerWeaponScript.WEAPON_NAMES[type]
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_label.add_theme_font_override("font", GameUITheme.FONT_HEAD)
+	name_label.add_theme_font_size_override("font_size", maxi(int(round(13.0 * k)), 10))
+	name_label.add_theme_color_override("font_color", Color(0.95, 0.92, 0.78))
+	name_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
+	name_label.add_theme_constant_override("outline_size", 4)
+	vbox.add_child(name_label)
+
+	var icon := TextureRect.new()
+	icon.texture = _weapon_icon(type)
+	icon.custom_minimum_size = Vector2(0, 40.0 * k)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	vbox.add_child(icon)
+
+	var stats := Label.new()
+	stats.text = _stat_lines(type)
+	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stats.add_theme_font_override("font", GameUITheme.FONT_NUMBERS)
+	stats.add_theme_font_size_override("font_size", maxi(int(round(11.0 * k)), 9))
+	stats.add_theme_color_override("font_color", Color(0.72, 0.78, 0.66))
+	stats.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
+	stats.add_theme_constant_override("outline_size", 3)
+	vbox.add_child(stats)
+
+	return panel
+
+
+## A simple drawn icon per weapon so they're distinguishable at a glance.
+func _weapon_icon(type: int) -> ImageTexture:
+	var img := Image.create(48, 24, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var body := Color(0.85, 0.85, 0.8)
+	var accent := Color(0.95, 0.7, 0.3)
+
+	match type:
+		PlayerWeaponScript.Type.RIFLE:
+			_rect(img, 6, 10, 34, 5, body)
+			_rect(img, 16, 14, 5, 7, body)
+			_rect(img, 34, 8, 6, 3, accent)
+		PlayerWeaponScript.Type.SHOTGUN:
+			_rect(img, 4, 9, 40, 6, body)
+			_rect(img, 12, 14, 6, 6, accent)
+		PlayerWeaponScript.Type.ROCKET:
+			_rect(img, 4, 8, 34, 9, body)
+			_rect(img, 38, 10, 6, 5, accent)
+			_rect(img, 14, 16, 5, 6, body)
+		PlayerWeaponScript.Type.FLAMETHROWER:
+			_rect(img, 4, 9, 26, 6, body)
+			_rect(img, 30, 6, 5, 12, accent)
+			_rect(img, 36, 8, 4, 8, Color(1.0, 0.5, 0.15))
+			_rect(img, 40, 9, 4, 6, Color(1.0, 0.75, 0.3))
+		PlayerWeaponScript.Type.PISTOL:
+			# A short slide and a tall grip: the hand cannon reads as a sidearm.
+			_rect(img, 12, 9, 26, 6, body)
+			_rect(img, 14, 15, 7, 8, body)
+			_rect(img, 32, 10, 5, 3, accent)
+		PlayerWeaponScript.Type.SMG:
+			# Stubby body, long magazine hanging under it.
+			_rect(img, 10, 9, 24, 5, body)
+			_rect(img, 16, 14, 5, 9, accent)
+			_rect(img, 24, 14, 4, 6, body)
+			_rect(img, 32, 10, 4, 3, body)
+		PlayerWeaponScript.Type.SNIPER:
+			# A very long barrel with a scope on top: reach is the whole point.
+			_rect(img, 2, 11, 44, 4, body)
+			_rect(img, 16, 6, 12, 4, accent)
+			_rect(img, 18, 14, 5, 6, body)
+		PlayerWeaponScript.Type.REVOLVER:
+			# A cylinder in the middle and a short barrel: reads as a wheel gun.
+			_rect(img, 14, 9, 22, 6, body)
+			_rect(img, 16, 8, 8, 8, accent)
+			_rect(img, 14, 15, 6, 7, body)
+		PlayerWeaponScript.Type.GRENADE:
+			# Fat tube with a drum: a launcher, not a rifle.
+			_rect(img, 6, 8, 30, 10, body)
+			_rect(img, 18, 18, 10, 6, accent)
+			_rect(img, 36, 10, 6, 6, accent)
+		_:
+			_rect(img, 6, 10, 30, 5, body)
+	return ImageTexture.create_from_image(img)
+
+
+func _rect(img: Image, x: int, y: int, w: int, h: int, color: Color) -> void:
+	for px in range(x, mini(x + w, img.get_width())):
+		for py in range(y, mini(y + h, img.get_height())):
+			img.set_pixel(px, py, color)
+
+
+## The stats shown next to each weapon, so the trade-offs are visible.
+func _stat_lines(type: int) -> String:
+	var lines: Array[String] = []
+	lines.append("DMG %d" % int(PlayerWeaponScript.BASE_DAMAGE[type]))
+	var reach: float = PlayerWeaponScript.WEAPON_RANGE[type]
+	lines.append("RANGE %s" % ("∞" if reach < 0.0 else str(int(reach))))
+	var rate: float = PlayerWeaponScript.FIRE_RATES[type]
+	lines.append("%.1f/s" % (1.0 / maxf(rate, 0.001)))
+	match type:
+		PlayerWeaponScript.Type.SHOTGUN:
+			lines.append("9 PELLETS")
+		PlayerWeaponScript.Type.ROCKET:
+			lines.append("SPLASH")
+		PlayerWeaponScript.Type.FLAMETHROWER:
+			lines.append("BURNS")
+		PlayerWeaponScript.Type.RIFLE:
+			lines.append("PRECISE")
+		PlayerWeaponScript.Type.PISTOL:
+			lines.append("BOUNCES")
+		PlayerWeaponScript.Type.SMG:
+			lines.append("SPRAY")
+		PlayerWeaponScript.Type.SNIPER:
+			lines.append("PIERCES")
+		PlayerWeaponScript.Type.REVOLVER:
+			lines.append("RICHOCHET")
+		PlayerWeaponScript.Type.GRENADE:
+			lines.append("BLAST")
+	return "\n".join(lines)
+
+
+func _bind() -> void:
+	_player = get_tree().get_first_node_in_group("player")
+	if _player == null:
+		return
+	_weapon = _player.get_node_or_null("PlayerWeapon")
+
+
+func _highlight() -> void:
+	for i in _slots.size():
+		if not is_instance_valid(_slots[i]):
+			continue
+		_slots[i].modulate = Color(1.25, 1.25, 1.0) if i == _selected else Color(0.7, 0.7, 0.7)
+
+
+func _process(_delta: float) -> void:
+	if not _open:
+		return
+	var owned: Array = _weapon.owned if _weapon != null else []
+	if owned.is_empty():
+		return
+
+	# Stick or d-pad picks the slot in that direction.
+	var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if dir.length_squared() > 0.35:
+		_selected = _slot_in_direction(dir, owned.size())
+
+	if Input.is_action_just_released("weapon_swap"):
+		close_wheel(true)
+		return
+
+	if Input.is_action_just_pressed("ui_accept"):
+		close_wheel(true)
+		return
+
+	_highlight()
+
+
+## Which slot lies most in the direction the stick is pointing.
+func _slot_in_direction(dir: Vector2, count: int) -> int:
+	if count <= 1:
+		return 0
+	var best := 0
+	var best_dot := -2.0
+	for i in count:
+		var angle := -PI * 0.5 + (TAU / float(count)) * float(i)
+		var slot_dir := Vector2(cos(angle), sin(angle))
+		var dot := slot_dir.dot(dir.normalized())
+		if dot > best_dot:
+			best_dot = dot
+			best = i
+	return best

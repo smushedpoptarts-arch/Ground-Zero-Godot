@@ -1,0 +1,48 @@
+[gd_scene format=3 uid="uid://c1025n6ckngri"]
+
+[ext_resource type="Script" uid="uid://blfm3bcb5ulq4" path="res://scripts/Player.gd" id="1_f0fpo"]
+[ext_resource type="Script" uid="uid://c3b6evjkftrvi" path="res://scripts/health.gd" id="2_70162"]
+[ext_resource type="Script" uid="uid://v6kkwch4ph0w" path="res://scripts/player_xp.gd" id="3_x5fe1"]
+[ext_resource type="Script" uid="uid://b0h0ee6fpmdjy" path="res://scripts/player_stats.gd" id="4_qo8pk"]
+[ext_resource type="Script" uid="uid://d2hh4tfuccfsy" path="res://scripts/player_weapon.gd" id="5_m6haq"]
+[ext_resource type="PackedScene" path="res://scenes/bullet.tscn" id="6_sev8m"]
+[ext_resource type="PackedScene" path="res://scenes/rocket.tscn" id="7_qr2tk"]
+[ext_resource type="PackedScene" path="res://scenes/flame_jet.tscn" id="8_wwndv"]
+[ext_resource type="PackedScene" path="res://scenes/grenade.tscn" id="9_crvis"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_body"]
+radius = 14.0
+
+[node name="Player" type="CharacterBody2D" unique_id=962221863]
+collision_mask = 28
+script = ExtResource("1_f0fpo")
+
+[node name="Health" type="Node" parent="." unique_id=396089632]
+script = ExtResource("2_70162")
+invincibility_time = 0.5
+
+[node name="PlayerXP" type="Node" parent="." unique_id=1999151885]
+script = ExtResource("3_x5fe1")
+
+[node name="PlayerStats" type="Node" parent="." unique_id=1654512987]
+script = ExtResource("4_qo8pk")
+
+[node name="PlayerWeapon" type="Node" parent="." unique_id=1128323363]
+script = ExtResource("5_m6haq")
+bullet_scene = ExtResource("6_sev8m")
+rocket_scene = ExtResource("7_qr2tk")
+flame_jet_scene = ExtResource("8_wwndv")
+grenade_scene = ExtResource("9_crvis")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1003119621]
+offset = Vector2(0, 2)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1313915912]
+shape = SubResource("CircleShape2D_body")
+
+[node name="WeaponPivot" type="Node2D" parent="." unique_id=353065223]
+
+[node name="WeaponSprite" type="Sprite2D" parent="WeaponPivot" unique_id=871987776]
+centered = false
+
+[node name="Muzzle" type="Marker2D" parent="WeaponPivot" unique_id=1541699526]

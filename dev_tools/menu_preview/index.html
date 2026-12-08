@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emerald Decay — Main Menu Preview</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #05080a;
+    --border: #0d5530;
+    --border-hot: #6bd97a;
+    --text: #eef2e1;
+    --gold: #f5d161;
+    --emerald: #4de67b;
+    --panel: rgba(9, 13, 10, 0.94);
+  }
+
+  html, body { height: 100%; background: var(--bg); }
+
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    color: var(--text);
+  }
+
+  .window {
+    position: relative;
+    width: min(100vw, 177.78vh);
+    height: min(56.25vw, 100vh);
+    overflow: hidden;
+    background: #05080a;
+  }
+
+  .backdrop {
+    position: absolute;
+    inset: -2%;
+    background: url("edu_banner_1600.png") center / cover no-repeat;
+    animation: drift 36s ease-in-out infinite;
+  }
+
+  @keyframes drift {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.05); }
+  }
+
+  .wash { position: absolute; inset: 0; background: rgba(2, 5, 4, 0.30); }
+
+  .sideShade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      rgba(2, 5, 4, 0.92) 0%,
+      rgba(2, 5, 4, 0.80) 22%,
+      rgba(2, 5, 4, 0.38) 44%,
+      rgba(2, 5, 4, 0.05) 68%,
+      rgba(2, 5, 4, 0) 100%
+    );
+  }
+
+  .menu {
+    position: absolute;
+    left: 12%;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 1.4vh;
+    width: 22%;
+    min-width: 220px;
+  }
+
+  button {
+    font-family: inherit;
+    font-size: min(2.1vh, 20px);
+    letter-spacing: 0.06em;
+    color: var(--text);
+    background: rgba(15, 26, 18, 0.94);
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    padding: 1.7vh 1.5vh;
+    cursor: pointer;
+    transition: background 0.14s, border-color 0.14s, transform 0.14s, box-shadow 0.14s;
+    text-align: center;
+  }
+
+  button:hover, button:focus-visible {
+    background: rgba(31, 61, 36, 0.98);
+    border-color: var(--border-hot);
+    box-shadow: 0 0 0 2px rgba(107, 217, 122, 0.25), 0 6px 22px rgba(0, 0, 0, 0.55);
+    outline: none;
+    transform: translateX(3px);
+  }
+
+  button.primary { font-size: min(2.5vh, 24px); padding: 2.1vh 1.5vh; border-color: #2f8a45; }
+
+  .footer {
+    position: absolute; left: 24px; bottom: 14px;
+    font-size: min(1.5vh, 14px); letter-spacing: 0.18em;
+    color: rgba(158, 179, 154, 0.85); text-shadow: 0 1px 3px #000;
+  }
+
+  .hint {
+    position: absolute; right: 24px; bottom: 14px;
+    font-size: min(1.4vh, 13px); color: rgba(158, 179, 154, 0.72);
+    text-shadow: 0 1px 3px #000; text-align: right;
+  }
+
+  .overlay {
+    position: absolute; inset: 0;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(2, 5, 4, 0.62); z-index: 5;
+  }
+
+  .overlay.open { display: flex; }
+
+  .panel {
+    width: min(640px, 84%);
+    max-height: 84%;
+    overflow-y: auto;
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 28px 22px;
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.7), inset 0 0 60px rgba(77, 230, 123, 0.04);
+    animation: pop 0.16s ease-out;
+  }
+
+  @keyframes pop {
+    from { opacity: 0; transform: scale(0.97); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  .panel h2 {
+    font-family: Impact, Haettenschweiler, "Arial Black", sans-serif;
+    font-size: 34px; letter-spacing: 0.08em; color: var(--gold);
+    text-align: center; font-weight: normal;
+    text-shadow: 0 3px 0 #000, 0 0 22px rgba(245, 209, 97, 0.35);
+    margin-bottom: 16px;
+  }
+
+  .group {
+    font-family: Impact, "Arial Black", sans-serif;
+    font-size: 15px; letter-spacing: 0.16em; color: var(--emerald);
+    margin: 16px 0 4px; font-weight: normal;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 215px 1fr 62px;
+    align-items: center;
+    gap: 12px;
+    padding: 5px 0;
+    font-size: 15px;
+  }
+
+  .row .value { text-align: right; font-variant-numeric: tabular-nums; }
+
+  input[type=range] {
+    -webkit-appearance: none; appearance: none;
+    height: 6px; border-radius: 4px;
+    background: linear-gradient(90deg, var(--border-hot) var(--fill, 50%), rgba(13, 85, 48, 0.35) var(--fill, 50%));
+    border: 1px solid rgba(13, 85, 48, 0.9);
+    cursor: pointer;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 15px; height: 15px;
+    border-radius: 50%; background: #b7f5c4;
+    border: 2px solid #2f8a45;
+    box-shadow: 0 0 10px rgba(107, 217, 122, 0.6);
+  }
+
+  .toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+
+  .switch {
+    width: 46px; height: 22px; border-radius: 12px;
+    background: rgba(13, 85, 48, 0.35);
+    border: 1px solid var(--border);
+    position: relative; transition: background 0.15s; flex: none;
+  }
+
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: #7d8c7a; transition: left 0.15s, background 0.15s;
+  }
+
+  .row.on .switch { background: rgba(47, 138, 69, 0.75); border-color: var(--border-hot); }
+  .row.on .switch::after { left: 26px; background: #c8ffd4; }
+
+  .buttons { display: flex; gap: 10px; margin-top: 20px; }
+  .buttons button { flex: 1; }
+
+  .scroll-list {
+    font-family: "Impact", "Arial Black", sans-serif;
+    font-size: 22px; letter-spacing: 0.05em; line-height: 1.75;
+    text-align: center;
+  }
+  .scroll-list.small { font-family: "Segoe UI", system-ui, sans-serif; font-size: 17px; letter-spacing: 0; }
+  .scroll-list .mine { color: var(--gold); }
+</style>
+</head>
+<body>
+<div class="window">
+  <div class="backdrop"></div>
+  <div class="wash"></div>
+  <div class="sideShade"></div>
+
+  <div class="menu">
+    <button class="primary" onclick="toast('Would start the run')">START RUN</button>
+    <button onclick="open_('settings')">SETTINGS</button>
+    <button onclick="open_('leaders')">LEADERBOARDS</button>
+    <button onclick="open_('credits')">CREDITS</button>
+    <button onclick="toast('Would close the game')">QUIT</button>
+  </div>
+
+  <div class="footer">GROUND ZERO &middot; VERSION 1.2</div>
+  <div class="hint">Static preview &mdash; the buttons open the real panels</div>
+
+  <div class="overlay" id="settings">
+    <div class="panel">
+      <h2>SETTINGS</h2>
+
+      <h3 class="group">AUDIO</h3>
+      <div class="row"><span>Master volume</span><input type="range" min="0" max="100" value="80"><span class="value">80%</span></div>
+      <div class="row"><span>Music</span><input type="range" min="0" max="100" value="65"><span class="value">65%</span></div>
+      <div class="row"><span>Sound effects</span><input type="range" min="0" max="100" value="85"><span class="value">85%</span></div>
+
+      <h3 class="group">DISPLAY</h3>
+      <div class="row" onclick="tog(this)"><span>Fullscreen</span><div class="toggle"><div class="switch"></div><span>OFF</span></div><span></span></div>
+      <div class="row" onclick="tog(this)"><span>Show FPS</span><div class="toggle"><div class="switch"></div><span>OFF</span></div><span></span></div>
+
+      <h3 class="group">CONTROLS</h3>
+      <div class="row"><span>Mouse sensitivity</span><input type="range" min="10" max="300" value="100" data-mult="1"><span class="value">1.00x</span></div>
+      <div class="row"><span>Gamepad aim sensitivity</span><input type="range" min="10" max="300" value="100" data-mult="1"><span class="value">1.00x</span></div>
+      <div class="row"><span>Gamepad dead zone</span><input type="range" min="0" max="90" value="20"><span class="value">20%</span></div>
+
+      <h3 class="group">GAME FEEL</h3>
+      <div class="row on" onclick="tog(this)"><span>Screen shake</span><div class="toggle"><div class="switch"></div><span>ON</span></div><span></span></div>
+      <div class="row on" onclick="tog(this)"><span>Hit stop</span><div class="toggle"><div class="switch"></div><span>ON</span></div><span></span></div>
+
+      <div class="buttons">
+        <button onclick="toast('Reset to defaults')">RESET DEFAULTS</button>
+        <button onclick="close_()">BACK</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="leaders">
+    <div class="panel">
+      <h2>LEADERBOARDS</h2>
+      <div class="scroll-list">
+        1 &nbsp; SAM &nbsp;&nbsp; 3:42<br>
+        2 &nbsp; MIRA &nbsp; 4:05<br>
+        3 &nbsp; KAI &nbsp;&nbsp; 4:31<br>
+        <div style="margin-top:14px;font-size:14px;letter-spacing:.1em;color:#9eb39a">SAMPLE ROWS</div>
+      </div>
+      <div class="buttons"><button onclick="close_()">BACK</button></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="credits">
+    <div class="panel">
+      <h2>CREDITS</h2>
+      <div class="scroll-list small">
+        Emerald Decay: Ground Zero<br>
+        Version 1.2<br><br>
+        Created by Samuel<br>
+        Built with Godot 4<br><br>
+        Sound FX Starter Pack Vol. 1<br>
+        Godot engine and community addons
+      </div>
+      <div class="buttons"><button onclick="close_()">BACK</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function paint(el) {
+    const pct = (el.value - el.min) / (el.max - el.min) * 100;
+    el.style.setProperty('--fill', pct + '%');
+  }
+
+  function update(el) {
+    paint(el);
+    const out = el.parentElement.querySelector('.value');
+    out.textContent = el.dataset.mult ? (el.value / 100).toFixed(2) + 'x' : el.value + '%';
+  }
+
+  function tog(row) {
+    row.classList.toggle('on');
+    const label = row.querySelector('.toggle span');
+    if (label) label.textContent = row.classList.contains('on') ? 'ON' : 'OFF';
+  }
+
+  function open_(id) {
+    document.querySelectorAll('.overlay').forEach(o => o.classList.remove('open'));
+    document.getElementById(id).classList.add('open');
+  }
+
+  function close_() {
+    document.querySelectorAll('.overlay').forEach(o => o.classList.remove('open'));
+  }
+
+  function toast(msg) {
+    const t = document.createElement('div');
+    t.textContent = msg;
+    t.style.cssText = 'position:absolute;left:50%;bottom:8%;transform:translateX(-50%);' +
+      'background:rgba(9,13,10,.95);border:2px solid #0d5530;color:#eef2e1;' +
+      'padding:10px 18px;border-radius:8px;font-size:15px;z-index:20';
+    document.querySelector('.window').appendChild(t);
+    setTimeout(() => t.remove(), 1400);
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close_(); });
+  document.querySelectorAll('input[type=range]').forEach(el => {
+    paint(el);
+    el.addEventListener('input', () => update(el));
+  });
+</script>
+</body>
+</html>

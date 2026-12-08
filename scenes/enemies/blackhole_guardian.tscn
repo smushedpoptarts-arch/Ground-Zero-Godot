@@ -1,0 +1,24 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/blackhole_guardian.gd" id="1_blackhole"]
+[ext_resource type="Script" path="res://scripts/health.gd" id="2_health"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_blackhole"]
+radius = 24.0
+
+[node name="BlackHoleGuardian" type="CharacterBody2D"]
+scale = Vector2(2.4, 2.4)
+collision_layer = 4
+collision_mask = 21
+script = ExtResource("1_blackhole")
+sheet_name = "neutral_grablackhole"
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("2_health")
+max_health = 240
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+offset = Vector2(0, 2)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_blackhole")

@@ -34,6 +34,30 @@ static func face_direction_topdown(sprite: AnimatedSprite2D, direction: Vector2)
 		sprite.flip_h = direction.x < 0.0
 
 
+## Pick the animation for the way the creature is facing.
+##
+## Sheets that carry a real left and right drawing (the hand-drawn ones) must
+## never be flipped: mirroring a hand-painted face reads as a different
+## creature. So when both `<action>_left` and `<action>_right` exist, the sprite
+## is kept unflipped and the animation itself carries the direction.
+## Returns the animation to play; the caller plays it.
+static func directional_anim(
+	sprite: AnimatedSprite2D,
+	action: StringName,
+	direction: Vector2,
+	fallback: StringName = &"idle"
+) -> StringName:
+	var frames := sprite.sprite_frames
+	if frames == null:
+		return fallback
+	var left := StringName("%s_left" % action)
+	var right := StringName("%s_right" % action)
+	if frames.has_animation(left) and frames.has_animation(right):
+		sprite.flip_h = false
+		return left if direction.x < 0.0 else right
+	return action
+
+
 static func flash_sprite(sprite: CanvasItem, base_modulate: Color, tree: SceneTree) -> void:
 	sprite.modulate = Color(1.5, 1.5, 1.5)
 	await tree.create_timer(0.08).timeout

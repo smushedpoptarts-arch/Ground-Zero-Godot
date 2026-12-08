@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://2de5d1273kvk"
+path="res://.godot/imported/Turret Reload.wav-8d16a8db6e876127debaaac222493dcc.sample"
+
+[deps]
+
+source_file="res://audio/sfx/Sound FX Starter Pack Vol. 1/Sci-Fi/Turret Reload.wav"
+dest_files=["res://.godot/imported/Turret Reload.wav-8d16a8db6e876127debaaac222493dcc.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

@@ -1,6 +1,5 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://cl4x8r4ti5gp0"]
 
-[ext_resource type="Script" path="res://scripts/town_infrastructure.gd" id="1_infra"]
+[node name="TownInfrastructure" type="Node2D" unique_id=1275399729]
 
-[node name="TownInfrastructure" type="Node2D"]
-script = ExtResource("1_infra")
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=2080168087]

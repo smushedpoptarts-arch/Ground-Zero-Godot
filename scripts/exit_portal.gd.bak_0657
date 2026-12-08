@@ -1,0 +1,135 @@
+extends Node2D
+
+## The exit portal.
+##
+## Clearing a level no longer ends it on the spot: the last gravestone falls,
+## the portal opens somewhere off-camera, and the player has to walk to it and
+## through it. That turns the end of a level into one last decision — cross the
+## board, or stay and farm the stragglers — instead of a cut to black wherever
+## you happened to be standing.
+##
+## Survival never spawns one: that run only ends when the player dies.
+
+const LEVEL_GROUP := "level_manager"
+
+## The three gateways, cycled by level. Each sheet is 4 columns of frames by
+## 3 rows, drawn on a stone plinth that grounds it on the board.
+const PORTAL_SHEETS: Array[String] = [
+	"res://assets/Gemini_Generated_Image_gr7bnggr7bnggr7b.png",  # green + gold
+	"res://assets/Gemini_Generated_Image_f0vmkef0vmkef0vm.png",  # red runic
+]
+const SHEET_COLS := 4
+const SHEET_ROWS := 3
+const PORTAL_FPS := 12.0
+
+
+## One colour per level, cycling through the three sheets.
+static func sheet_for_level(level: int) -> String:
+	return PORTAL_SHEETS[maxi(level - 1, 0) % PORTAL_SHEETS.size()]
+
+
+## Cut the 4x3 sheet into twelve frames. Frames are whole cells, never trimmed:
+## the plinth sits at the bottom of every one and must stay put, or the portal
+## would bob as it spins.
+static func frames_from_sheet(sheet_path: String) -> SpriteFrames:
+	var sheet := load(sheet_path) as Texture2D
+	if sheet == null:
+		return null
+	var frames := SpriteFrames.new()
+	frames.remove_animation(&"default")
+	frames.add_animation(&"spin")
+	frames.set_animation_loop(&"spin", true)
+	frames.set_animation_speed(&"spin", PORTAL_FPS)
+	var w: float = sheet.get_width()
+	var h: float = sheet.get_height()
+	var cw: float = w / float(SHEET_COLS)
+	var ch: float = h / float(SHEET_ROWS)
+	for r in SHEET_ROWS:
+		for c in SHEET_COLS:
+			var at := AtlasTexture.new()
+			at.atlas = sheet
+			at.region = Rect2(float(c) * cw, float(r) * ch, cw, ch)
+			frames.add_frame(&"spin", at)
+	return frames
+
+## How far outside the board edge the portal sits, in pixels. Close enough to
+## see on the radar as a real direction, far enough that the player never walks
+## into it by accident mid-fight.
+@export var edge_margin: float = 170.0
+
+## The trigger the player has to enter. Sized from the sprite once it loads.
+@export var trigger_radius: float = 46.0
+
+## How tall the portal draws on screen. Two tiles (2 x 128): three times the
+## player, so it reads as an exit from across the board.
+@export var portal_px: float = 256.0
+
+var _sprite: AnimatedSprite2D
+var _trigger: Area2D
+var _used: bool = false
+var _level: int = 1
+
+
+func _ready() -> void:
+	add_to_group("exit_portal")
+	_build()
+
+
+func _build() -> void:
+	_sprite = AnimatedSprite2D.new()
+	_sprite.name = "PortalSprite"
+	_sprite.sprite_frames = frames_from_sheet(sheet_for_level(_level))
+	_sprite.centered = true
+	# Scale the whole 300px cell to the portal's on-screen height.
+	if _sprite.sprite_frames != null:
+		var first := _sprite.sprite_frames.get_frame_texture(&"spin", 0)
+		if first != null and first.get_height() > 0.0:
+			var k: float = portal_px / first.get_height()
+			_sprite.scale = Vector2(k, k)
+	add_child(_sprite)
+	if _sprite.sprite_frames != null:
+		_sprite.play(&"spin")
+
+	_trigger = Area2D.new()
+	_trigger.name = "PortalTrigger"
+	_trigger.monitoring = true
+	_trigger.monitorable = false
+	var shape := CollisionShape2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = trigger_radius
+	shape.shape = circle
+	_trigger.add_child(shape)
+	add_child(_trigger)
+	_trigger.body_entered.connect(_on_body_entered)
+
+
+## Put the portal at a random point just outside the board, in a different place
+## every level. `board` is the play area size for this level.
+func place_outside(board: Vector2, seed_value: int, level: int = 1) -> void:
+	_level = level
+	if _sprite != null and _sprite.sprite_frames == null:
+		_sprite.sprite_frames = frames_from_sheet(sheet_for_level(level))
+		if _sprite.sprite_frames != null:
+			_sprite.play(&"spin")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var angle := rng.randf() * TAU
+	var half: Vector2 = board * 0.5
+	# How far out to push it: the board's own half-size along the chosen
+	# direction, plus the margin, so it is always clear of the edge.
+	var reach: float = maxf(half.x, half.y) + edge_margin
+	global_position = Vector2(cos(angle), sin(angle)) * reach
+
+
+func _on_body_entered(body: Node2D) -> void:
+	if _used:
+		return
+	if not body.is_in_group("player"):
+		return
+	_used = true
+	var levels := get_tree().get_first_node_in_group(LEVEL_GROUP)
+	if levels != null and levels.has_method("enter_portal"):
+		levels.enter_portal()
+	# The portal is spent: leave the world immediately so nothing can walk into
+	# it twice while the level transition runs.
+	queue_free()

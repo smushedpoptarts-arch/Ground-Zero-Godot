@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://c6xf5alc14umj"
+path="res://.godot/imported/Transition Solemn.wav-f81169b9fd2acf99a8db2165f03b1b1c.sample"
+
+[deps]
+
+source_file="res://audio/sfx/Sound FX Starter Pack Vol. 1/Motions and Impacts/Transition Solemn.wav"
+dest_files=["res://.godot/imported/Transition Solemn.wav-f81169b9fd2acf99a8db2165f03b1b1c.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

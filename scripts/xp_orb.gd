@@ -35,9 +35,14 @@ func _process(delta: float) -> void:
 
 	var offset := player.global_position - global_position
 	var dist := offset.length()
+	# Pickup upgrades widen the magnet.
+	var bonus := 0.0
+	var stats := player.get_node_or_null("PlayerStats")
+	if stats != null and stats.has_method("get_pickup_bonus"):
+		bonus = stats.get_pickup_bonus()
 	if dist <= pickup_range:
 		_collect(player)
-	elif dist <= magnet_range:
+	elif dist <= magnet_range + bonus:
 		global_position += offset.normalized() * magnet_speed * delta
 
 

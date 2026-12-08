@@ -1,6 +1,6 @@
 [gd_resource type="SpriteFrames" format=3 uid="uid://cgxfdb1t1p2jd"]
 
-[ext_resource type="Texture2D" uid="uid://3t8emdagbi6i" path="res://addons/duelyst_animated_sprites/spritesheets/fx/fx_ringswirl.png" id="1_3phkk"]
+[ext_resource type="Texture2D" uid="uid://3t8emdagbi6i" path="res://spritesheets/fx/fx_ringswirl.png" id="1_3phkk"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_gyp2k"]
 atlas = ExtResource("1_3phkk")

@@ -1,9 +1,30 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://cytc6c0070xvq"]
 
-[ext_resource type="Script" path="res://scripts/main_menu.gd" id="1_menu"]
+[ext_resource type="Script" uid="uid://b13nyfwg84ft6" path="res://scripts/main_menu.gd" id="1_menu"]
+[ext_resource type="Texture2D" path="res://assets/edu_banner.png" id="2_banner"]
+[ext_resource type="Script" path="res://scripts/settings_panel.gd" id="3_settings"]
 
-[node name="MainMenu" type="Control"]
+[sub_resource type="Gradient" id="Gradient_shade"]
+offsets = PackedFloat32Array(0, 0.42, 1)
+colors = PackedColorArray(0.01, 0.02, 0.015, 0.88, 0.01, 0.02, 0.015, 0.45, 0.01, 0.02, 0.015, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_shade"]
+gradient = SubResource("Gradient_shade")
+width = 512
+height = 8
+fill_from = Vector2(0, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[node name="Control" type="Control"]
 layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MainMenu" type="Control" parent="."]
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -11,106 +32,105 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_menu")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Backdrop" type="TextureRect" parent="MainMenu"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.08, 0.12, 0.08, 1)
+texture = ExtResource("2_banner")
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
 
-[node name="BackgroundAccent" type="ColorRect" parent="."]
+[node name="Wash" type="ColorRect" parent="MainMenu"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.12, 0.18, 0.1, 0.35)
+mouse_filter = 2
+color = Color(0.01, 0.02, 0.015, 0.32)
 
-[node name="TitleLabel" type="Label" parent="."]
+[node name="SideShade" type="TextureRect" parent="MainMenu"]
 layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -300.0
-offset_top = 64.0
-offset_right = 300.0
-offset_bottom = 128.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
-theme_override_colors/font_color = Color(0.95, 0.92, 0.72, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 36
-text = "Emerald Decay: Ground Zero"
-horizontal_alignment = 1
-autowrap_mode = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_shade")
+expand_mode = 1
+stretch_mode = 0
 
-[node name="SubtitleLabel" type="Label" parent="."]
+[node name="MenuButtons" type="VBoxContainer" parent="MainMenu"]
 layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -180.0
-offset_top = 132.0
-offset_right = 180.0
-offset_bottom = 156.0
-grow_horizontal = 2
-theme_override_colors/font_color = Color(0.75, 0.78, 0.65, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 16
-text = "Destroy all the graves as fast as you can"
-horizontal_alignment = 1
-
-[node name="MenuButtons" type="VBoxContainer" parent="."]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
+anchors_preset = -1
+anchor_left = 0.12
 anchor_top = 0.5
-anchor_right = 0.5
+anchor_right = 0.12
 anchor_bottom = 0.5
-offset_left = -140.0
-offset_top = -70.0
-offset_right = 140.0
-offset_bottom = 130.0
-grow_horizontal = 2
+offset_left = 0.0
+offset_top = -150.0
+offset_right = 320.0
+offset_bottom = 150.0
 grow_vertical = 2
 theme_override_constants/separation = 14
 
-[node name="StartButton" type="Button" parent="MenuButtons"]
-custom_minimum_size = Vector2(280, 56)
+[node name="StartButton" type="Button" parent="MainMenu/MenuButtons"]
+custom_minimum_size = Vector2(320, 58)
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
-text = "START"
+theme_override_font_sizes/font_size = 24
+text = "SEARCH & DESTROY"
 
-[node name="SettingsButton" type="Button" parent="MenuButtons"]
-custom_minimum_size = Vector2(280, 56)
+[node name="SurvivalButton" type="Button" parent="MainMenu/MenuButtons"]
+custom_minimum_size = Vector2(320, 52)
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+text = "SURVIVAL"
+
+[node name="SettingsButton" type="Button" parent="MainMenu/MenuButtons"]
+custom_minimum_size = Vector2(320, 52)
+layout_mode = 2
 text = "SETTINGS"
 
-[node name="LeaderboardsButton" type="Button" parent="MenuButtons"]
-custom_minimum_size = Vector2(280, 56)
+[node name="LeaderboardsButton" type="Button" parent="MainMenu/MenuButtons"]
+custom_minimum_size = Vector2(320, 52)
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
 text = "LEADERBOARDS"
 
-[node name="CreditsButton" type="Button" parent="."]
-layout_mode = 1
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = -52.0
-offset_right = 120.0
-offset_bottom = -20.0
-grow_vertical = 0
-theme_override_font_sizes/font_size = 14
+[node name="CreditsButton" type="Button" parent="MainMenu/MenuButtons"]
+custom_minimum_size = Vector2(320, 52)
+layout_mode = 2
 text = "CREDITS"
 
-[node name="SettingsPanel" type="PanelContainer" parent="."]
+[node name="QuitButton" type="Button" parent="MainMenu/MenuButtons"]
+custom_minimum_size = Vector2(320, 52)
+layout_mode = 2
+text = "QUIT"
+
+[node name="Footer" type="Label" parent="MainMenu"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -40.0
+offset_right = -24.0
+offset_bottom = -14.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.55, 0.65, 0.55, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 14
+text = "GROUND ZERO  ·  VERSION 1.2"
+vertical_alignment = 2
+
+[node name="SettingsPanel" type="PanelContainer" parent="MainMenu"]
 visible = false
 layout_mode = 1
 anchors_preset = 8
@@ -118,48 +138,39 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -200.0
-offset_top = -120.0
-offset_right = 200.0
-offset_bottom = 120.0
+offset_left = -320.0
+offset_top = -330.0
+offset_right = 320.0
+offset_bottom = 330.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="MarginContainer" type="MarginContainer" parent="SettingsPanel"]
+[node name="MarginContainer" type="MarginContainer" parent="MainMenu/SettingsPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 16
-theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 16
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 22
 
-[node name="VBoxContainer" type="VBoxContainer" parent="SettingsPanel/MarginContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="MainMenu/SettingsPanel/MarginContainer"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="TitleLabel" type="Label" parent="SettingsPanel/MarginContainer/VBoxContainer"]
+[node name="TitleLabel" type="Label" parent="MainMenu/SettingsPanel/MarginContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.92, 0.72, 1)
+theme_override_colors/font_color = Color(0.96, 0.82, 0.38, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 24
-text = "Settings"
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 40
+text = "SETTINGS"
 horizontal_alignment = 1
 
-[node name="InfoLabel" type="Label" parent="SettingsPanel/MarginContainer/VBoxContainer"]
+[node name="SettingsList" type="VBoxContainer" parent="MainMenu/SettingsPanel/MarginContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.85, 0.85, 0.8, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 3
-text = "Settings coming soon."
-horizontal_alignment = 1
-autowrap_mode = 2
+size_flags_vertical = 3
+script = ExtResource("3_settings")
 
-[node name="BackButton" type="Button" parent="SettingsPanel/MarginContainer/VBoxContainer"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-text = "Back"
-
-[node name="LeaderboardsPanel" type="PanelContainer" parent="."]
+[node name="LeaderboardsPanel" type="PanelContainer" parent="MainMenu"]
 visible = false
 layout_mode = 1
 anchors_preset = 8
@@ -167,50 +178,51 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -240.0
-offset_top = -160.0
-offset_right = 240.0
-offset_bottom = 160.0
+offset_left = -320.0
+offset_top = -280.0
+offset_right = 320.0
+offset_bottom = 280.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="MarginContainer" type="MarginContainer" parent="LeaderboardsPanel"]
+[node name="MarginContainer" type="MarginContainer" parent="MainMenu/LeaderboardsPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 16
-theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 16
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 22
 
-[node name="VBoxContainer" type="VBoxContainer" parent="LeaderboardsPanel/MarginContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="MainMenu/LeaderboardsPanel/MarginContainer"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 12
 
-[node name="TitleLabel" type="Label" parent="LeaderboardsPanel/MarginContainer/VBoxContainer"]
+[node name="TitleLabel" type="Label" parent="MainMenu/LeaderboardsPanel/MarginContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.92, 0.72, 1)
+theme_override_colors/font_color = Color(0.96, 0.82, 0.38, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 24
-text = "Leaderboards"
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 40
+text = "LEADERBOARDS"
 horizontal_alignment = 1
 
-[node name="LeaderboardList" type="Label" parent="LeaderboardsPanel/MarginContainer/VBoxContainer"]
+[node name="LeaderboardList" type="Label" parent="MainMenu/LeaderboardsPanel/MarginContainer/VBoxContainer"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_colors/font_color = Color(0.85, 0.85, 0.8, 1)
+theme_override_colors/font_color = Color(0.9, 0.93, 0.86, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/line_spacing = 8
 theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 20
 text = "No times yet."
 horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="BackButton" type="Button" parent="LeaderboardsPanel/MarginContainer/VBoxContainer"]
+[node name="BackButton" type="Button" parent="MainMenu/LeaderboardsPanel/MarginContainer/VBoxContainer"]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-text = "Back"
+text = "BACK"
 
-[node name="CreditsPanel" type="PanelContainer" parent="."]
+[node name="CreditsPanel" type="PanelContainer" parent="MainMenu"]
 visible = false
 layout_mode = 1
 anchors_preset = 8
@@ -218,49 +230,69 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -220.0
-offset_top = -140.0
-offset_right = 220.0
-offset_bottom = 140.0
+offset_left = -300.0
+offset_top = -200.0
+offset_right = 300.0
+offset_bottom = 200.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="MarginContainer" type="MarginContainer" parent="CreditsPanel"]
+[node name="MarginContainer" type="MarginContainer" parent="MainMenu/CreditsPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 16
-theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 16
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 22
 
-[node name="VBoxContainer" type="VBoxContainer" parent="CreditsPanel/MarginContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="MainMenu/CreditsPanel/MarginContainer"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 12
 
-[node name="TitleLabel" type="Label" parent="CreditsPanel/MarginContainer/VBoxContainer"]
+[node name="TitleLabel" type="Label" parent="MainMenu/CreditsPanel/MarginContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.92, 0.72, 1)
+theme_override_colors/font_color = Color(0.96, 0.82, 0.38, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 24
-text = "Credits"
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 40
+text = "CREDITS"
 horizontal_alignment = 1
 
-[node name="InfoLabel" type="Label" parent="CreditsPanel/MarginContainer/VBoxContainer"]
+[node name="InfoLabel" type="Label" parent="MainMenu/CreditsPanel/MarginContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.85, 0.85, 0.8, 1)
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.9, 0.93, 0.86, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/line_spacing = 8
 theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 19
 text = "Emerald Decay: Ground Zero
-By Samuel
-Built with Godot 4"
+Version 1.2
+
+Created by Samuel Baker
+Built with Godot 4
+
+ART
+Cyber Marksman - licensed from itch.io
+Craftpix.net (enemies, weapons, explosions,
+flames, hit sparks, magic, smoke)
+craftpix.net/file-licenses
+
+SOUND
+Sound FX Starter Pack Vol. 1
+
+FONTS
+Creepster, Jersey 25, Rubik Burned,
+Luckiest Guy, Metal Mania, Oswald,
+Share Tech Mono - SIL Open Font License
+
+Godot engine and community addons"
 horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="BackButton" type="Button" parent="CreditsPanel/MarginContainer/VBoxContainer"]
+[node name="BackButton" type="Button" parent="MainMenu/CreditsPanel/MarginContainer/VBoxContainer"]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-text = "Back"
+text = "BACK"
 
-[connection signal="pressed" from="SettingsPanel/MarginContainer/VBoxContainer/BackButton" to="." method="_on_settings_back_pressed"]
-[connection signal="pressed" from="LeaderboardsPanel/MarginContainer/VBoxContainer/BackButton" to="." method="_on_leaderboards_back_pressed"]
-[connection signal="pressed" from="CreditsPanel/MarginContainer/VBoxContainer/BackButton" to="." method="_on_credits_back_pressed"]
+[connection signal="pressed" from="MainMenu/LeaderboardsPanel/MarginContainer/VBoxContainer/BackButton" to="MainMenu" method="_on_leaderboards_back_pressed"]
+[connection signal="pressed" from="MainMenu/CreditsPanel/MarginContainer/VBoxContainer/BackButton" to="MainMenu" method="_on_credits_back_pressed"]

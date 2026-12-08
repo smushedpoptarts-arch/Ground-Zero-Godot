@@ -2,7 +2,7 @@ extends Area2D
 
 @export var speed: float = 350.0
 @export var lifetime: float = 3.0
-@export var damage: int = 1
+@export var damage: int = 10
 
 var direction := Vector2.RIGHT
 

@@ -10,8 +10,6 @@ signal chipped(remaining_shards: int)
 @export var piece_angular_impulse: float = 1.5
 @export var piece_lifetime: float = 2.5
 
-const LitReceiverUtil = preload("res://scripts/lit_receiver_util.gd")
-
 const ENVIRONMENT_LAYER := 16
 
 var _attached: Array[bool] = []
@@ -22,6 +20,11 @@ var _collision_shapes: Array[CollisionPolygon2D] = []
 func _ready() -> void:
 	collision_layer = ENVIRONMENT_LAYER
 	collision_mask = 0
+	# A survival arena is drawn but never solid: nothing on it may stop the
+	# player or block a line of sight. The body stays, so bullets and hits
+	# still reach it, but it sits on no layer.
+	if SupplyCache.survival_board:
+		collision_layer = 0
 	add_to_group("breakable")
 	_build_shards()
 
@@ -60,6 +63,17 @@ func _build_shards() -> void:
 
 		var centroid: Vector2 = shard["centroid"]
 
+		# The shard is drawn as it is, but its collision polygon has to survive
+		# Godot's convex decomposition. A self-touching or near-degenerate shard
+		# makes that fail with "Convex decomposing failed!", and a level has
+		# hundreds of these, so the errors pile up during the build. Screen them
+		# out here: anything that cannot decompose simply gets no collision.
+		if not _shard_can_decompose(points):
+			_attached[i] = false
+			_visual_roots.append(null)
+			_collision_shapes.append(null)
+			continue
+
 		var visual_root := Node2D.new()
 		visual_root.name = "ShardVisual_%d" % i
 		visual_root.position = centroid
@@ -70,18 +84,22 @@ func _build_shards() -> void:
 		poly.texture = texture
 		poly.uv = shard["uv"]
 		visual_root.add_child(poly)
-		LitReceiverUtil.make_lit(poly)
 
-		# CollisionPolygon2D MUST be a direct child of StaticBody2D.
-		var collision := CollisionPolygon2D.new()
-		collision.name = "ShardCollision_%d" % i
-		collision.polygon = points
-		collision.position = centroid
-		collision.visible = false
-		add_child(collision)
+		# CollisionPolygon2D MUST be a direct child of StaticBody2D. On the survival
+		# arena there is no collision at all: a shard that stayed solid would be a
+		# wall in a map that has none.
+		if not SupplyCache.survival_board:
+			var collision := CollisionPolygon2D.new()
+			collision.name = "ShardCollision_%d" % i
+			collision.polygon = points
+			collision.position = centroid
+			collision.visible = false
+			add_child(collision)
+			_collision_shapes.append(collision)
+		else:
+			_collision_shapes.append(null)
 
 		_visual_roots.append(visual_root)
-		_collision_shapes.append(collision)
 
 
 func _chip_shard(index: int, impact_point: Vector2) -> void:
@@ -185,3 +203,51 @@ func _spawn_debris(shard: Dictionary, impact_point: Vector2) -> void:
 			if is_instance_valid(body):
 				body.queue_free()
 		)
+
+
+## True when a shard's outline can be turned into a collision polygon without
+## Godot failing to decompose it. Catches the three things that break it:
+## repeated points, zero-area slivers, and outlines that are not a simple
+## (non self-crossing) closed loop.
+static func _shard_can_decompose(points: PackedVector2Array) -> bool:
+	if points.size() < 3:
+		return false
+
+	# Repeated or near-repeated points give the decomposer a zero-length edge.
+	for i in points.size():
+		var a := points[i]
+		var b := points[(i + 1) % points.size()]
+		if a.distance_squared_to(b) < 0.01:
+			return false
+
+	# A sliver has no area to decompose.
+	var area := 0.0
+	for i in points.size():
+		var a := points[i]
+		var b := points[(i + 1) % points.size()]
+		area += a.x * b.y - b.x * a.y
+	if absf(area) * 0.5 < 0.5:
+		return false
+
+	# Self-crossing outlines are not simple polygons and cannot decompose.
+	if _self_intersects(points):
+		return false
+
+	return true
+
+
+## True when any two non-adjacent edges of the outline cross each other.
+static func _self_intersects(points: PackedVector2Array) -> bool:
+	var n := points.size()
+	for i in n:
+		var a1 := points[i]
+		var a2 := points[(i + 1) % n]
+		for j in range(i + 2, n):
+			# Skip the pair that shares a vertex with the first edge.
+			if i == 0 and j == n - 1:
+				continue
+			var b1 := points[j]
+			var b2 := points[(j + 1) % n]
+			if Geometry2D.segment_intersects_segment(a1, a2, b1, b2) != null:
+				return true
+	return false

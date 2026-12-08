@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bf14dspwv0tm3"
+
+[deps]
+
+files=["res://assets/11UNZIPPED ASSETS/tiles/tile_index.category.translation", "res://assets/11UNZIPPED ASSETS/tiles/tile_index.atlas.translation", "res://assets/11UNZIPPED ASSETS/tiles/tile_index.atlas.translation"]
+
+source_file="res://assets/11UNZIPPED ASSETS/tiles/tile_index.csv"
+dest_files=["res://assets/11UNZIPPED ASSETS/tiles/tile_index.category.translation", "res://assets/11UNZIPPED ASSETS/tiles/tile_index.atlas.translation", "res://assets/11UNZIPPED ASSETS/tiles/tile_index.atlas.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

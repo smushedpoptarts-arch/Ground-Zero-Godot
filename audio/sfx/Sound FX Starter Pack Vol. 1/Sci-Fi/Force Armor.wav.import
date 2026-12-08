@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://y5veu4c1x3dq"
+path="res://.godot/imported/Force Armor.wav-c7fa4f6c4dc54393658d9259b9066eab.sample"
+
+[deps]
+
+source_file="res://audio/sfx/Sound FX Starter Pack Vol. 1/Sci-Fi/Force Armor.wav"
+dest_files=["res://.godot/imported/Force Armor.wav-c7fa4f6c4dc54393658d9259b9066eab.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

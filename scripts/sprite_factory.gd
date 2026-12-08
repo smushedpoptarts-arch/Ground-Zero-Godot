@@ -5,6 +5,10 @@ const FRAME := Vector2i(32, 32)
 
 static func create_survivalist_frames() -> SpriteFrames:
 	var frames := SpriteFrames.new()
+	# SpriteFrames starts with a "default" animation; drop it or it plays first
+	# and the player is an invisible empty frame.
+	if frames.has_animation(&"default"):
+		frames.remove_animation(&"default")
 	frames.add_animation(&"idle")
 	frames.set_animation_loop(&"idle", true)
 	frames.set_animation_speed(&"idle", 3.0)
@@ -21,6 +25,8 @@ static func create_survivalist_frames() -> SpriteFrames:
 
 static func create_zombie_walker_frames() -> SpriteFrames:
 	var frames := SpriteFrames.new()
+	if frames.has_animation(&"default"):
+		frames.remove_animation(&"default")
 	frames.add_animation(&"idle")
 	frames.set_animation_loop(&"idle", true)
 	frames.set_animation_speed(&"idle", 4.0)
@@ -36,6 +42,8 @@ static func create_zombie_walker_frames() -> SpriteFrames:
 
 static func create_zombie_ranged_frames() -> SpriteFrames:
 	var frames := SpriteFrames.new()
+	if frames.has_animation(&"default"):
+		frames.remove_animation(&"default")
 	frames.add_animation(&"idle")
 	frames.set_animation_loop(&"idle", true)
 	frames.set_animation_speed(&"idle", 4.0)
@@ -57,6 +65,8 @@ static func create_zombie_ranged_frames() -> SpriteFrames:
 
 static func create_zombie_runner_frames() -> SpriteFrames:
 	var frames := SpriteFrames.new()
+	if frames.has_animation(&"default"):
+		frames.remove_animation(&"default")
 	frames.add_animation(&"idle")
 	frames.set_animation_loop(&"idle", true)
 	frames.set_animation_speed(&"idle", 5.0)
@@ -72,6 +82,8 @@ static func create_zombie_runner_frames() -> SpriteFrames:
 
 static func create_zombie_brute_frames() -> SpriteFrames:
 	var frames := SpriteFrames.new()
+	if frames.has_animation(&"default"):
+		frames.remove_animation(&"default")
 	frames.add_animation(&"idle")
 	frames.set_animation_loop(&"idle", true)
 	frames.set_animation_speed(&"idle", 3.0)
@@ -163,6 +175,7 @@ static func create_weapon_pickup_texture(weapon_type: int) -> ImageTexture:
 		1: color = Color(0.85, 0.55, 0.25)
 		2: color = Color(0.95, 0.4, 0.2)
 		3: color = Color(1.0, 0.55, 0.15)
+		4: color = Color(1.0, 0.88, 0.55)   # 50-Cal Desert Eagle
 	_fill_circle(img, Vector2i(10, 10), 8, color)
 	_fill_circle(img, Vector2i(10, 10), 4, Color(1, 1, 1, 0.85))
 	return ImageTexture.create_from_image(img)
@@ -254,15 +267,151 @@ const RIFLE_MUZZLE := Vector2(45, 11)
 const RIFLE_DISPLAY_SCALE := 0.55
 
 
-static func setup_rifle(weapon_sprite: Sprite2D, muzzle: Marker2D, pivot: Node2D) -> void:
-	weapon_sprite.texture = create_assault_rifle_texture()
-	weapon_sprite.centered = false
-	weapon_sprite.scale = Vector2(RIFLE_DISPLAY_SCALE, RIFLE_DISPLAY_SCALE)
-	weapon_sprite.position = -RIFLE_GRIP * RIFLE_DISPLAY_SCALE
+## The rifle is hand-drawn: 56x21, barrel pointing RIGHT, hands on the grip.
+## The two-handed art already carries the arms, so the pivot IS the shoulders:
+## the gun is offset back so the grip sits on the player's chest and the barrel
+## reaches out past him.
+const RIFLE_RIGHT := "res://assets/weapons/rifle_right.png"
+const RIFLE_LEFT := "res://assets/weapons/rifle_left.png"
+## Where the hands sit in the art, measured from the left edge (right-facing).
+const RIFLE_HAND := Vector2(20, 13)
+
+## ---------------------------------------------------------------- VECTOR GUNS
+## The flat vector gun set that now dresses every weapon. Each gun is ONE pair
+## of drawings: a right-facing PNG and its mirror for the left. Nothing is ever
+## flipped at runtime, and the muzzle position is measured from each drawing's
+## own barrel tip, so the laser and the bullets leave the barrel rather than
+## the middle of the gun.
+##
+## GRIP is the centre of the hand's grip in the drawing; MUZZLE is the barrel
+## tip. Both are measured in source pixels from the drawing's top-left corner,
+## read off each PNG's own opaque pixels.
+##
+## The gun is a LONG weapon and the survivor is 62px tall, so each drawing is
+## scaled until its barrel reaches BARREL_LENGTH. That is the only number to
+## touch to make the guns bigger or smaller in hand: grip, muzzle and the flash
+## all follow it, on both sides.
+const BARREL_LENGTH := 62.0
+
+## Full on-screen length of the assault rifle, in pixels. The player is 62px tall.
+## Every other gun scales with it.
+const GUN_LENGTH := 48.0
+## The rifle PNG's width (rifle_right.png is 362x145).
+const RIFLE_ART_WIDTH := 362.0
+## Full on-screen length of each gun, in pixels (player is 62px tall).
+## Change any number to resize that one gun; centre, flip and muzzle follow.
+const GUN_LENGTHS := {
+	"rifle": 48.0,
+	"shotgun": 53.0,
+	"smg": 46.0,
+	"sniper": 52.0,
+	"pistol": 14.0,
+	"revolver": 16.0,
+	"rocket": 44.0,
+	"flame": 48.0,
+}
+## The player's waist, from the player's origin. Measured off the Marksman
+## frames: waist at y~310 on the 512px frame, centre 256, scale 62/284.
+const WAIST := Vector2(0.0, 12.0)
+
+## Each gun is a PAIR of drawings: the left-facing PNG and the right-facing PNG,
+## painted separately, with the same gun in the same hand in both. Neither is
+## ever mirrored or turned at runtime — the drawing that matches the aim is used
+## as it was painted. The only thing the code does is pull the hand point onto
+## the pivot and put the muzzle on the barrel tip.
+##
+## `hand` is where the grip sits in the drawing; `tip` is the barrel's end. Both
+## are in source pixels from that drawing's own top-left corner, measured off the
+## PNG itself.
+## Each gun has ONE drawing, painted barrel-right. Its grip and its barrel tip
+## are measured off the PNG itself, in source pixels from that drawing's own
+## top-left corner. There is no left-hand drawing and no pair: the same drawing
+## is turned by the aim like any other sprite, which is what keeps the gun on the
+## laser at every angle.
+const GUNS := {
+	"rifle": {
+		"art": "res://assets/weapons/rifle_right.png",
+		"hand": Vector2(193, 144), "tip": Vector2(361, 63)},
+	"shotgun": {
+		"art": "res://assets/weapons/shotgun_right.png",
+		"hand": Vector2(35, 115), "tip": Vector2(402, 14)},
+	"smg": {
+		"art": "res://assets/weapons/smg_right.png",
+		"hand": Vector2(143, 119), "tip": Vector2(344, 32)},
+	"sniper": {
+		"art": "res://assets/weapons/sniper_right.png",
+		"hand": Vector2(68, 150), "tip": Vector2(395, 45)},
+	"pistol": {
+		"art": "res://assets/weapons/pistol_right.png",
+		"hand": Vector2(17, 82), "tip": Vector2(103, 14)},
+	"revolver": {
+		"art": "res://assets/weapons/revolver_right.png",
+		"hand": Vector2(15, 80), "tip": Vector2(118, 12)},
+	"rocket": {
+		"art": "res://assets/weapons/rocket_right.png",
+		"hand": Vector2(36, 121), "tip": Vector2(333, 22)},
+	"flame": {
+		"art": "res://assets/weapons/flame_thrower.png",
+		"hand": Vector2(263, 245), "tip": Vector2(709, 91)},
+}
+
+
+## Put one gun in a hand.
+##
+## One drawing, turned by the pivot with the aim — that is all the aiming there
+## is. The grip is pulled onto the pivot so the gun sits in the hand, and the
+## muzzle is placed on the barrel tip. Aiming left the pivot has turned half a
+## circle, so the drawing is turned with it and its barrel points left; the only
+## correction is a vertical mirror, so the gun is not upside down in that half.
+## Mirrored or not, the barrel always runs out along the pivot's own +X.
+static func setup_gun(
+	weapon_sprite: Sprite2D,
+	muzzle: Marker2D,
+	pivot: Node2D,
+	gun_name: String,
+	left: bool
+) -> void:
+	var g: Dictionary = GUNS.get(gun_name, GUNS["rifle"])
+	var hand: Vector2 = g["hand"]
+	var tip: Vector2 = g["tip"]
+
+	var tex: Texture2D = load(String(g["art"]))
+	if tex == null:
+		return
+	weapon_sprite.texture = tex
 	weapon_sprite.z_index = 1
-	pivot.position = Vector2(0, 1)
+
+	# Size: every gun keeps its size relative to the rifle, and the rifle's full
+	# drawn length on screen is GUN_LENGTH.
+	# Each gun's full drawn length on screen, from GUN_LENGTHS.
+	var length: float = float(GUN_LENGTHS.get(gun_name, GUN_LENGTH))
+	var sc: float = length / float(tex.get_width())
+	weapon_sprite.scale = Vector2(sc, sc)
+
+	# The CENTRE of the drawing sits on the pivot, and the pivot sits on the
+	# waist. The PNGs are cropped tight, so the texture centre is the gun centre.
+	weapon_sprite.centered = true
+	weapon_sprite.offset = Vector2.ZERO
+	weapon_sprite.position = Vector2.ZERO
+	weapon_sprite.top_level = false
+	weapon_sprite.rotation = 0.0
+	weapon_sprite.flip_h = false
+	# Aiming left: mirror on the long axis, in place around the centre.
+	weapon_sprite.flip_v = left
+
+	# Muzzle on the barrel tip, measured from the drawing's centre; mirrored with it.
+	var half: Vector2 = tex.get_size() * 0.5
+	var tip_from_centre: Vector2 = tip - half
+	if left:
+		tip_from_centre.y = -tip_from_centre.y
+	muzzle.position = tip_from_centre * sc
+
+	pivot.position = WAIST
 	pivot.z_index = 1
-	muzzle.position = (RIFLE_MUZZLE - RIFLE_GRIP) * RIFLE_DISPLAY_SCALE
+
+
+static func setup_rifle(weapon_sprite: Sprite2D, muzzle: Marker2D, pivot: Node2D) -> void:
+	setup_gun(weapon_sprite, muzzle, pivot, "rifle", false)
 
 
 static func _draw_survivalist(frame: int, walk_amount: float) -> Image:

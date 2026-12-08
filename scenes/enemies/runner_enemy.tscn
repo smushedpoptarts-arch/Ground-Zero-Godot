@@ -7,14 +7,14 @@
 radius = 12.0
 
 [node name="RunnerEnemy" type="CharacterBody2D"]
-scale = Vector2(1.65, 1.65)
+scale = Vector2(0.46, 0.46)
 collision_layer = 4
 collision_mask = 21
 script = ExtResource("1_runner")
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("2_health")
-max_health = 2
+max_health = 20
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
 offset = Vector2(0, 2)

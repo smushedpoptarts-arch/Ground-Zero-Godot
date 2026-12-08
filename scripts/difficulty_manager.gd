@@ -6,6 +6,18 @@ signal level_changed(level: int)
 
 var player_level: int = 1
 
+## Per-level scaling set by LevelManager, stacked on top of the player-level
+## scaling below.
+var level_hp_scale: float = 1.0
+var level_damage_scale: float = 1.0
+var level_speed_scale: float = 1.0
+
+
+func set_level_scale(hp: float, damage: float, speed: float) -> void:
+	level_hp_scale = maxf(hp, 0.1)
+	level_damage_scale = maxf(damage, 0.1)
+	level_speed_scale = maxf(speed, 0.1)
+
 
 func _ready() -> void:
 	call_deferred("_bind_player")
@@ -35,15 +47,15 @@ func get_level() -> int:
 
 
 func health_multiplier() -> float:
-	return 1.0 + (player_level - 1) * 0.14
+	return (1.0 + (player_level - 1) * 0.14) * level_hp_scale
 
 
 func speed_multiplier() -> float:
-	return 1.0 + (player_level - 1) * 0.05
+	return (1.0 + (player_level - 1) * 0.05) * level_speed_scale
 
 
 func damage_multiplier() -> float:
-	return 1.0 + (player_level - 1) * 0.1
+	return (1.0 + (player_level - 1) * 0.1) * level_damage_scale
 
 
 func spawn_interval_multiplier() -> float:

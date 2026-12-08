@@ -24,8 +24,11 @@ func _apply_type_difficulty(_level: int) -> void:
 
 
 func _setup_sprite() -> void:
-	sprite.sprite_frames = SpriteFactory.create_zombie_ranged_frames()
-	sprite.play(&"idle")
+	# Drawn from the pack's own folders, one animation per folder. The frames
+	# arrive already trimmed and standing 62px tall, so no scale maths here.
+	if not use_pack("Skeleton_Crusader_1"):
+		use_sheet("neutral_ghoulie")
+	sprite.play(&"walk")
 
 
 func _get_combat_velocity(_delta: float, player: Node2D) -> Vector2:
@@ -80,7 +83,7 @@ func _shoot(direction: Vector2) -> void:
 	bullet.global_position = global_position + direction * 18.0
 	bullet.global_rotation = direction.angle()
 	if bullet.has_method("set_damage"):
-		bullet.set_damage(get_scaled_damage(1))
+		bullet.set_damage(get_scaled_damage(10))
 
 	var bullets := get_tree().current_scene.get_node_or_null("EnemyBullets")
 	if bullets:

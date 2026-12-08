@@ -1,7 +1,5 @@
 extends Node2D
 
-const LitReceiverUtil = preload("res://scripts/lit_receiver_util.gd")
-
 ## Fixed road grid + north-edge railroad for the small town layout.
 ## Coordinates match world_environment.gd building placement.
 
@@ -112,9 +110,14 @@ func _add_road(parent: Node2D, pos: Vector2, size: Vector2, main_street: bool) -
 func _add_rect(parent: Node2D, pos: Vector2, size: Vector2, color: Color) -> Sprite2D:
 	var sprite := Sprite2D.new()
 	var tex_size := Vector2i(maxi(int(size.x), 1), maxi(int(size.y), 1))
-	sprite.texture = LitReceiverUtil.get_solid_texture(tex_size, color)
+	sprite.texture = _get_solid_texture(tex_size, color)
 	sprite.centered = false
 	sprite.position = pos
 	parent.add_child(sprite)
-	LitReceiverUtil.make_lit(sprite)
 	return sprite
+
+
+func _get_solid_texture(size: Vector2i, color: Color) -> ImageTexture:
+	var image := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
+	image.fill(color)
+	return ImageTexture.create_from_image(image)

@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bpdt4ushdp7qd"
+path="res://.godot/imported/Wormhole Drive.wav-f2a5f7ba9149eea6050bbab9118222c3.sample"
+
+[deps]
+
+source_file="res://audio/sfx/Sound FX Starter Pack Vol. 1/Sci-Fi/Wormhole Drive.wav"
+dest_files=["res://.godot/imported/Wormhole Drive.wav-f2a5f7ba9149eea6050bbab9118222c3.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

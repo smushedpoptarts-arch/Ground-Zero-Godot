@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://lfrgcnna3vi2"
+path="res://.godot/imported/Heavy Gun Reload.wav-38b746ffea477bd0e522f0c82bc8fea9.sample"
+
+[deps]
+
+source_file="res://audio/sfx/Sound FX Starter Pack Vol. 1/Hollywood/Heavy Gun Reload.wav"
+dest_files=["res://.godot/imported/Heavy Gun Reload.wav-38b746ffea477bd0e522f0c82bc8fea9.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

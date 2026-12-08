@@ -1,0 +1,90 @@
+{
+ "rifle": {
+  "tex": "assaultrifle",
+  "grip": [
+   348,
+   108
+  ],
+  "muzzle": [
+   723,
+   127
+  ]
+ },
+ "shotgun": {
+  "tex": "shotgun",
+  "grip": [
+   143,
+   110
+  ],
+  "muzzle": [
+   805,
+   28
+  ]
+ },
+ "smg": {
+  "tex": "sub_machine_gun",
+  "grip": [
+   243,
+   200
+  ],
+  "muzzle": [
+   661,
+   92
+  ]
+ },
+ "sniper": {
+  "tex": "sniper2",
+  "grip": [
+   53,
+   232
+  ],
+  "muzzle": [
+   887,
+   97
+  ]
+ },
+ "pistol": {
+  "tex": "desert_eagle",
+  "grip": [
+   42,
+   158
+  ],
+  "muzzle": [
+   249,
+   31
+  ]
+ },
+ "revolver": {
+  "tex": "revolver2",
+  "grip": [
+   38,
+   160
+  ],
+  "muzzle": [
+   265,
+   30
+  ]
+ },
+ "rocket": {
+  "tex": "grenade_launcher",
+  "grip": [
+   27,
+   236
+  ],
+  "muzzle": [
+   667,
+   42
+  ]
+ },
+ "flame": {
+  "tex": "flame_thrower",
+  "grip": [
+   363,
+   238
+  ],
+  "muzzle": [
+   709,
+   91
+  ]
+ }
+}

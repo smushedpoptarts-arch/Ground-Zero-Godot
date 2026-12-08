@@ -183,3 +183,19 @@ func _on_focus_entered():
 
 func _on_focus_exited():
 	queue_redraw()
+
+
+func _on_name_focus_entered() -> void:
+	pass # Replace with function body.
+
+
+func _on_name_gui_input(event: InputEvent) -> void:
+	pass # Replace with function body.
+
+
+func _on_name_maximum_size_changed() -> void:
+	pass # Replace with function body.
+
+
+func _on_name_tree_entered() -> void:
+	pass # Replace with function body.

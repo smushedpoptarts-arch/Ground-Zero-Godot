@@ -5,7 +5,7 @@ const SpriteFactory = preload("res://scripts/sprite_factory.gd")
 @export var sprint_speed: float = 165.0
 @export var sprint_duration: float = 1.4
 @export var sprint_rest: float = 0.45
-@export var contact_damage: int = 1
+@export var contact_damage: int = 10
 @export var contact_range: float = 28.0
 @export var contact_cooldown: float = 0.65
 
@@ -25,8 +25,11 @@ func _ready() -> void:
 
 
 func _setup_sprite() -> void:
-	sprite.sprite_frames = SpriteFactory.create_zombie_runner_frames()
-	sprite.play(&"idle")
+	# Drawn from the pack's own folders, one animation per folder. The frames
+	# arrive already trimmed and standing 62px tall, so no scale maths here.
+	if not use_pack("Skeleton_Warrior_1"):
+		use_sheet("neutral_ghoulie")
+	sprite.play(&"walk")
 
 
 func _get_combat_velocity(delta: float, player: Node2D) -> Vector2:

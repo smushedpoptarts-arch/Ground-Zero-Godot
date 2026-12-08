@@ -39,6 +39,53 @@ static func create_car(rng_seed: int = 801) -> StaticBody2D:
 	return _build(_draw_car(), 50, rng_seed, 1)
 
 
+## A tree: canopy you can shoot apart. Blocks movement and stops bullets.
+static func create_tree(rng_seed: int = 901) -> StaticBody2D:
+	return _build(_draw_tree(), 60, rng_seed, 2)
+
+
+## A bush: smaller, quicker to destroy, good for hiding behind.
+static func create_bush(rng_seed: int = 1001) -> StaticBody2D:
+	return _build(_draw_bush(), 30, rng_seed, 2)
+
+
+## A destructible object wearing one of the tileset's own sprites.
+##
+## The breakable system works off a picture: it traces the shape, cuts it into
+## shards and drops them one at a time as it is shot. So the easiest way to make
+## the hand-drawn props breakable is to hand it their picture, which is what this
+## does — the same pipeline as the drawn houses, with the tileset tile as the art.
+static func create_from_texture(
+	texture: Texture2D, shard_count: int = 40, rng_seed: int = 1201
+) -> StaticBody2D:
+	if texture == null:
+		return null
+	var img: Image = null
+	# A tileset tile is an AtlasTexture: its own get_image() is not available in
+	# every Godot build, so the region is cut out of the sheet by hand.
+	var atlas := texture as AtlasTexture
+	if atlas != null and atlas.atlas != null:
+		var full := atlas.atlas.get_image()
+		if full != null:
+			if full.is_compressed():
+				full.decompress()
+			full.convert(Image.FORMAT_RGBA8)
+			var r := atlas.region
+			var x := clampi(int(r.position.x), 0, maxi(full.get_width() - 1, 0))
+			var y := clampi(int(r.position.y), 0, maxi(full.get_height() - 1, 0))
+			var w := clampi(int(r.size.x), 1, maxi(full.get_width() - x, 1))
+			var h := clampi(int(r.size.y), 1, maxi(full.get_height() - y, 1))
+			img = full.get_region(Rect2i(x, y, w, h))
+	if img == null:
+		img = texture.get_image()
+	if img == null:
+		return null
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	return _build(img, shard_count, rng_seed, 1)
+
+
 static func _build(image: Image, shard_count: int, rng_seed: int, chips_per_hit: int) -> StaticBody2D:
 	var texture := ImageTexture.create_from_image(image)
 	var result: Dictionary = ContourTracer.trace(image, 0.1, 1.5, 0.0, 96)
@@ -61,6 +108,28 @@ static func _build(image: Image, shard_count: int, rng_seed: int, chips_per_hit:
 	item.collision_layer = ENVIRONMENT_LAYER
 	item.collision_mask = 0
 	return item
+
+
+static func _draw_tree() -> Image:
+	var img := Image.create(72, 84, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	# Trunk
+	_fill_rect(img, Rect2i(32, 52, 8, 30), Color(0.30, 0.21, 0.14))
+	# Canopy, three overlapping blobs
+	_fill_circle(img, Vector2i(36, 34), 26, Color(0.13, 0.28, 0.13))
+	_fill_circle(img, Vector2i(22, 44), 18, Color(0.11, 0.24, 0.11))
+	_fill_circle(img, Vector2i(50, 44), 18, Color(0.15, 0.32, 0.15))
+	_fill_circle(img, Vector2i(36, 24), 16, Color(0.18, 0.36, 0.17))
+	return img
+
+
+static func _draw_bush() -> Image:
+	var img := Image.create(56, 44, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	_fill_circle(img, Vector2i(20, 28), 15, Color(0.13, 0.27, 0.13))
+	_fill_circle(img, Vector2i(36, 28), 15, Color(0.15, 0.31, 0.14))
+	_fill_circle(img, Vector2i(28, 20), 14, Color(0.18, 0.35, 0.16))
+	return img
 
 
 static func _draw_house() -> Image:
@@ -155,6 +224,14 @@ static func _draw_ruins() -> Image:
 	return img
 
 
+static func _fill_circle(img: Image, center: Vector2i, radius: int, color: Color) -> void:
+	for y in range(center.y - radius, center.y + radius + 1):
+		for x in range(center.x - radius, center.x + radius + 1):
+			if Vector2(x - center.x, y - center.y).length() <= float(radius):
+				if x >= 0 and y >= 0 and x < img.get_width() and y < img.get_height():
+					img.set_pixel(x, y, color)
+
+
 static func _fill_rect(img: Image, rect: Rect2i, color: Color) -> void:
 	for y in range(rect.position.y, rect.position.y + rect.size.y):
 		for x in range(rect.position.x, rect.position.x + rect.size.x):
@@ -162,9 +239,3 @@ static func _fill_rect(img: Image, rect: Rect2i, color: Color) -> void:
 				img.set_pixel(x, y, color)
 
 
-static func _fill_circle(img: Image, center: Vector2i, radius: int, color: Color) -> void:
-	for y in range(center.y - radius, center.y + radius + 1):
-		for x in range(center.x - radius, center.x + radius + 1):
-			if Vector2(x - center.x, y - center.y).length() <= float(radius):
-				if x >= 0 and y >= 0 and x < img.get_width() and y < img.get_height():
-					img.set_pixel(x, y, color)

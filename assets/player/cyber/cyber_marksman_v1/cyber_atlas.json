@@ -1,0 +1,441 @@
+{
+ "cell": [
+  288,
+  288
+ ],
+ "anchor_y": 288,
+ "rows": [
+  {
+   "anim": "Idle",
+   "dir": "S",
+   "frames": 27,
+   "row": 0
+  },
+  {
+   "anim": "Idle",
+   "dir": "SE",
+   "frames": 27,
+   "row": 1
+  },
+  {
+   "anim": "Idle",
+   "dir": "E",
+   "frames": 27,
+   "row": 2
+  },
+  {
+   "anim": "Idle",
+   "dir": "NE",
+   "frames": 27,
+   "row": 3
+  },
+  {
+   "anim": "Idle",
+   "dir": "N",
+   "frames": 27,
+   "row": 4
+  },
+  {
+   "anim": "Idle",
+   "dir": "NW",
+   "frames": 27,
+   "row": 5
+  },
+  {
+   "anim": "Idle",
+   "dir": "W",
+   "frames": 27,
+   "row": 6
+  },
+  {
+   "anim": "Idle",
+   "dir": "SW",
+   "frames": 27,
+   "row": 7
+  },
+  {
+   "anim": "Walking",
+   "dir": "S",
+   "frames": 17,
+   "row": 8
+  },
+  {
+   "anim": "Walking",
+   "dir": "SE",
+   "frames": 17,
+   "row": 9
+  },
+  {
+   "anim": "Walking",
+   "dir": "E",
+   "frames": 17,
+   "row": 10
+  },
+  {
+   "anim": "Walking",
+   "dir": "NE",
+   "frames": 17,
+   "row": 11
+  },
+  {
+   "anim": "Walking",
+   "dir": "N",
+   "frames": 17,
+   "row": 12
+  },
+  {
+   "anim": "Walking",
+   "dir": "NW",
+   "frames": 17,
+   "row": 13
+  },
+  {
+   "anim": "Walking",
+   "dir": "W",
+   "frames": 17,
+   "row": 14
+  },
+  {
+   "anim": "Walking",
+   "dir": "SW",
+   "frames": 17,
+   "row": 15
+  },
+  {
+   "anim": "Run",
+   "dir": "S",
+   "frames": 13,
+   "row": 16
+  },
+  {
+   "anim": "Run",
+   "dir": "SE",
+   "frames": 13,
+   "row": 17
+  },
+  {
+   "anim": "Run",
+   "dir": "E",
+   "frames": 13,
+   "row": 18
+  },
+  {
+   "anim": "Run",
+   "dir": "NE",
+   "frames": 13,
+   "row": 19
+  },
+  {
+   "anim": "Run",
+   "dir": "N",
+   "frames": 13,
+   "row": 20
+  },
+  {
+   "anim": "Run",
+   "dir": "NW",
+   "frames": 13,
+   "row": 21
+  },
+  {
+   "anim": "Run",
+   "dir": "W",
+   "frames": 13,
+   "row": 22
+  },
+  {
+   "anim": "Run",
+   "dir": "SW",
+   "frames": 13,
+   "row": 23
+  },
+  {
+   "anim": "Idle_Rifle",
+   "dir": "S",
+   "frames": 45,
+   "row": 24
+  },
+  {
+   "anim": "Idle_Rifle",
+   "dir": "SE",
+   "frames": 45,
+   "row": 25
+  },
+  {
+   "anim": "Idle_Rifle",
+   "dir": "E",
+   "frames": 45,
+   "row": 26
+  },
+  {
+   "anim": "Idle_Rifle",
+   "dir": "NE",
+   "frames": 45,
+   "row": 27
+  },
+  {
+   "anim": "Idle_Rifle",
+   "dir": "N",
+   "frames": 45,
+   "row": 28
+  },
+  {
+   "anim": "Idle_Rifle",
+   "dir": "NW",
+   "frames": 45,
+   "row": 29
+  },
+  {
+   "anim": "Idle_Rifle",
+   "dir": "W",
+   "frames": 45,
+   "row": 30
+  },
+  {
+   "anim": "Idle_Rifle",
+   "dir": "SW",
+   "frames": 45,
+   "row": 31
+  },
+  {
+   "anim": "Walk_Rifle",
+   "dir": "S",
+   "frames": 22,
+   "row": 32
+  },
+  {
+   "anim": "Walk_Rifle",
+   "dir": "SE",
+   "frames": 22,
+   "row": 33
+  },
+  {
+   "anim": "Walk_Rifle",
+   "dir": "E",
+   "frames": 22,
+   "row": 34
+  },
+  {
+   "anim": "Walk_Rifle",
+   "dir": "NE",
+   "frames": 22,
+   "row": 35
+  },
+  {
+   "anim": "Walk_Rifle",
+   "dir": "N",
+   "frames": 22,
+   "row": 36
+  },
+  {
+   "anim": "Walk_Rifle",
+   "dir": "NW",
+   "frames": 22,
+   "row": 37
+  },
+  {
+   "anim": "Walk_Rifle",
+   "dir": "W",
+   "frames": 22,
+   "row": 38
+  },
+  {
+   "anim": "Walk_Rifle",
+   "dir": "SW",
+   "frames": 22,
+   "row": 39
+  },
+  {
+   "anim": "Run_Rifle",
+   "dir": "S",
+   "frames": 9,
+   "row": 40
+  },
+  {
+   "anim": "Run_Rifle",
+   "dir": "SE",
+   "frames": 9,
+   "row": 41
+  },
+  {
+   "anim": "Run_Rifle",
+   "dir": "E",
+   "frames": 9,
+   "row": 42
+  },
+  {
+   "anim": "Run_Rifle",
+   "dir": "NE",
+   "frames": 9,
+   "row": 43
+  },
+  {
+   "anim": "Run_Rifle",
+   "dir": "N",
+   "frames": 9,
+   "row": 44
+  },
+  {
+   "anim": "Run_Rifle",
+   "dir": "NW",
+   "frames": 9,
+   "row": 45
+  },
+  {
+   "anim": "Run_Rifle",
+   "dir": "W",
+   "frames": 9,
+   "row": 46
+  },
+  {
+   "anim": "Run_Rifle",
+   "dir": "SW",
+   "frames": 9,
+   "row": 47
+  },
+  {
+   "anim": "Shooting_Rifle",
+   "dir": "S",
+   "frames": 9,
+   "row": 48
+  },
+  {
+   "anim": "Shooting_Rifle",
+   "dir": "SE",
+   "frames": 9,
+   "row": 49
+  },
+  {
+   "anim": "Shooting_Rifle",
+   "dir": "E",
+   "frames": 9,
+   "row": 50
+  },
+  {
+   "anim": "Shooting_Rifle",
+   "dir": "NE",
+   "frames": 9,
+   "row": 51
+  },
+  {
+   "anim": "Shooting_Rifle",
+   "dir": "N",
+   "frames": 9,
+   "row": 52
+  },
+  {
+   "anim": "Shooting_Rifle",
+   "dir": "NW",
+   "frames": 9,
+   "row": 53
+  },
+  {
+   "anim": "Shooting_Rifle",
+   "dir": "W",
+   "frames": 9,
+   "row": 54
+  },
+  {
+   "anim": "Shooting_Rifle",
+   "dir": "SW",
+   "frames": 9,
+   "row": 55
+  },
+  {
+   "anim": "Reload_Rifle",
+   "dir": "S",
+   "frames": 26,
+   "row": 56
+  },
+  {
+   "anim": "Reload_Rifle",
+   "dir": "SE",
+   "frames": 26,
+   "row": 57
+  },
+  {
+   "anim": "Reload_Rifle",
+   "dir": "E",
+   "frames": 26,
+   "row": 58
+  },
+  {
+   "anim": "Reload_Rifle",
+   "dir": "NE",
+   "frames": 26,
+   "row": 59
+  },
+  {
+   "anim": "Reload_Rifle",
+   "dir": "N",
+   "frames": 26,
+   "row": 60
+  },
+  {
+   "anim": "Reload_Rifle",
+   "dir": "NW",
+   "frames": 26,
+   "row": 61
+  },
+  {
+   "anim": "Reload_Rifle",
+   "dir": "W",
+   "frames": 26,
+   "row": 62
+  },
+  {
+   "anim": "Reload_Rifle",
+   "dir": "SW",
+   "frames": 26,
+   "row": 63
+  },
+  {
+   "anim": "Death_1",
+   "dir": "S",
+   "frames": 18,
+   "row": 64
+  },
+  {
+   "anim": "Death_1",
+   "dir": "SE",
+   "frames": 18,
+   "row": 65
+  },
+  {
+   "anim": "Death_1",
+   "dir": "E",
+   "frames": 18,
+   "row": 66
+  },
+  {
+   "anim": "Death_1",
+   "dir": "NE",
+   "frames": 18,
+   "row": 67
+  },
+  {
+   "anim": "Death_1",
+   "dir": "N",
+   "frames": 18,
+   "row": 68
+  },
+  {
+   "anim": "Death_1",
+   "dir": "NW",
+   "frames": 18,
+   "row": 69
+  },
+  {
+   "anim": "Death_1",
+   "dir": "W",
+   "frames": 18,
+   "row": 70
+  },
+  {
+   "anim": "Death_1",
+   "dir": "SW",
+   "frames": 18,
+   "row": 71
+  }
+ ]
+}

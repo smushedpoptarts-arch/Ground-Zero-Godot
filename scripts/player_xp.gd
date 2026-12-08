@@ -3,12 +3,12 @@ extends Node
 signal xp_changed(current: int, needed: int, level: int)
 signal leveled_up(new_level: int)
 
-@export var base_xp_to_level: int = 25
-@export var level_xp_growth: float = 1.35
+@export var base_xp_to_level: int = 12
+@export var level_xp_growth: float = 1.28
 
 var level: int = 1
 var current_xp: int = 0
-var xp_to_next: int = 25
+var xp_to_next: int = 12
 
 
 func _ready() -> void:
@@ -19,6 +19,10 @@ func _ready() -> void:
 func add_xp(amount: int) -> void:
 	if amount <= 0:
 		return
+	# PlayerStats can boost XP gain from level-up upgrades.
+	var stats := get_parent().get_node_or_null("PlayerStats")
+	if stats != null and stats.has_method("get_xp_multiplier"):
+		amount = maxi(int(round(float(amount) * stats.get_xp_multiplier())), 1)
 	current_xp += amount
 	while current_xp >= xp_to_next:
 		current_xp -= xp_to_next

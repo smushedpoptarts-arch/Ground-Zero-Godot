@@ -1,0 +1,458 @@
+extends Node2D
+
+## City block generator. Builds a real street grid with named districts —
+## residential, commercial, industrial, parks — sized to whatever board the
+## level asks for. Roads, blocks and props all come from the district plan,
+## so the map reads as a place instead of scattered objects.
+
+const BreakableBuilder = preload("res://scripts/breakable_builder.gd")
+const TileSetData = preload("res://scripts/tile_set_data.gd")
+
+const ROAD_W := 64.0
+const SIDEWALK := 10.0
+
+const COL_ROAD := Color(0.167, 0.167, 0.19, 1.0)
+const COL_LINE := Color(0.82, 0.78, 0.28, 0.85)
+const COL_CURB := Color(0.675, 0.676, 0.711, 1.0)
+const COL_SIDEWALK := Color(0.338, 0.333, 0.393, 1.0)
+const COL_GRASS := Color(0.0, 0.427, 0.239, 1.0)
+const COL_GRASS_LIGHT := Color(0.247, 0.624, 0.224, 1.0)
+const COL_PATH := Color(0.521, 0.334, 0.148, 1.0)
+const COL_ASPHALT_YARD := Color(0.463, 0.463, 0.497, 1.0)
+
+var board: Vector2 = Vector2(1040, 640)
+var city_seed: int = 0
+
+## Which districts make up the city, north to south. Each district is a band
+## of blocks; the level config picks how many bands and what they are.
+var districts: Array[String] = ["residential", "commercial", "residential", "industrial"]
+
+var _roads_root: Node2D
+var _blocks_root: Node2D
+var _props_root: Node2D
+var _rng := RandomNumberGenerator.new()
+var _layout_grid: Dictionary = {}
+## Radius around the player's spawn kept clear of buildings.
+const SPAWN_CLEAR_RADIUS := 150.0
+## Config queued for the deferred build.
+var _pending_config: Dictionary = {}
+## Water band in world space (set by LevelManager before build) so blocks and
+## props are never placed in the river.
+var water_rect: Rect2 = Rect2()
+var has_water: bool = false
+
+
+## Ask for a rebuild. Safe to call at any time: the actual build is deferred a
+## frame so the whole scene tree (player, containers, layers) exists first.
+func build(level_config: Dictionary) -> void:
+	_pending_config = level_config
+	call_deferred("_do_build")
+
+
+func _do_build() -> void:
+	if _pending_config.is_empty():
+		return
+	var cfg := _pending_config
+	_pending_config = {}
+	_build_now(cfg)
+
+
+func _build_now(level_config: Dictionary) -> void:
+	board = level_config.get("board", board)
+	city_seed = int(level_config.get("seed", 0))
+	if city_seed == 0:
+		_rng.randomize()
+	else:
+		_rng.seed = city_seed
+
+	var planned: Array = level_config.get("districts", districts)
+	districts = []
+	for d in planned:
+		districts.append(String(d))
+
+	_clear()
+	_roads_root = _make_layer("Roads", -16)
+	_blocks_root = _make_layer("Blocks", -18)
+	_props_root = _make_layer("Props", -8)
+
+	_build_streets()
+	_build_blocks()
+
+
+func _make_layer(node_name: String, z: int) -> Node2D:
+	var layer := Node2D.new()
+	layer.name = node_name
+	layer.z_index = z
+	add_child(layer)
+	return layer
+
+
+func _clear() -> void:
+	for child in get_children():
+		child.queue_free()
+
+
+## Roads on a regular grid, sized so the outer streets sit near the board edge.
+func _build_streets() -> void:
+	var half := board * 0.5
+	var inset := 90.0
+	var usable := board - Vector2(inset, inset) * 2.0
+
+	# How many blocks across and down, so a bigger board means more city.
+	var cols := maxi(2, int(round(usable.x / 420.0)))
+	var rows := maxi(2, int(round(usable.y / 380.0)))
+
+	var block_w := usable.x / float(cols)
+	var block_h := usable.y / float(rows)
+
+	# Horizontal avenues
+	for r in rows + 1:
+		var y := -half.y + inset + block_h * float(r)
+		_add_road(Vector2(-half.x + inset - ROAD_W, y - ROAD_W * 0.5),
+			Vector2(board.x - (inset - ROAD_W) * 2.0, ROAD_W), true)
+
+	# Vertical streets
+	for c in cols + 1:
+		var x := -half.x + inset + block_w * float(c)
+		_add_road(Vector2(x - ROAD_W * 0.5, -half.y + inset - ROAD_W),
+			Vector2(ROAD_W, board.y - (inset - ROAD_W) * 2.0), false)
+
+	# One road out of town on each side, so the city doesn't feel sealed.
+	_add_road(Vector2(-half.x, -ROAD_W * 0.5), Vector2(inset, ROAD_W), true)
+	_add_road(Vector2(half.x - inset, -ROAD_W * 0.5), Vector2(inset, ROAD_W), true)
+	_add_road(Vector2(-ROAD_W * 0.5, -half.y), Vector2(ROAD_W, inset), false)
+	_add_road(Vector2(-ROAD_W * 0.5, half.y - inset), Vector2(ROAD_W, inset), false)
+
+	_layout_grid = {
+		"cols": cols,
+		"rows": rows,
+		"block_w": block_w,
+		"block_h": block_h,
+		"inset": inset,
+	}
+
+
+## Fill every block between the streets with whatever district it falls in.
+func _build_blocks() -> void:
+	_fill_blocks_with_tiles()
+	var cols: int = _layout_grid["cols"]
+	var rows: int = _layout_grid["rows"]
+	var block_w: float = _layout_grid["block_w"]
+	var block_h: float = _layout_grid["block_h"]
+	var inset: float = _layout_grid["inset"]
+	var half := board * 0.5
+
+	for r in rows:
+		for c in cols:
+			var centre := Vector2(
+				-half.x + inset + block_w * (float(c) + 0.5),
+				-half.y + inset + block_h * (float(r) + 0.5)
+			)
+			var inner := Vector2(block_w - ROAD_W - SIDEWALK * 2.0, block_h - ROAD_W - SIDEWALK * 2.0)
+			var district := _district_for(r, rows)
+			_build_block(centre, inner, district)
+
+
+## Which district a row of blocks belongs to. The band list is stretched over
+## however many rows the board has.
+## Every block gets a drawn ground tile under whatever is built on it, so the
+## whole board is the tileset and never a flat colour.
+func _fill_blocks_with_tiles() -> void:
+	if TileSetData.sheet() == null:
+		return
+	var g: Dictionary = _layout_grid
+	if g.is_empty():
+		return
+	var inset: float = g["inset"]
+	var bw: float = g["block_w"]
+	var bh: float = g["block_h"]
+	var half := board * 0.5
+	var step := float(TileSetData.TILE)
+	for r in int(g["rows"]):
+		for c in int(g["cols"]):
+			var x0 := -half.x + inset + bw * float(c) - ROAD_W
+			var y0 := -half.y + inset + bh * float(r) - ROAD_W
+			var w := bw + ROAD_W * 2.0
+			var h := bh + ROAD_W * 2.0
+			var yy := y0
+			while yy < y0 + h:
+				var xx := x0
+				while xx < x0 + w:
+					var cell := Vector2i(int(floor(xx / step)), int(floor(yy / step)))
+					var tex := TileSetData.ground_at(cell.x, cell.y)
+					if tex != null:
+						var spr := Sprite2D.new()
+						spr.texture = tex
+						spr.centered = false
+						spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+						spr.position = Vector2(xx, yy)
+						_blocks_root.add_child(spr)
+					xx += step
+				yy += step
+
+
+func _district_for(row: int, rows: int) -> String:
+	if districts.is_empty():
+		return "residential"
+	var index := int(floor(float(row) / float(rows) * float(districts.size())))
+	index = clampi(index, 0, districts.size() - 1)
+	return districts[index]
+
+
+func _in_water(pos: Vector2) -> bool:
+	return has_water and water_rect.has_point(pos)
+
+
+## Nothing spawns on top of the player's start position.
+func _near_spawn(pos: Vector2) -> bool:
+	return pos.length() < SPAWN_CLEAR_RADIUS
+
+
+func _build_block(centre: Vector2, inner: Vector2, district: String) -> void:
+	if _in_water(centre):
+		return
+	# Ground for the block: lawn, asphalt yard or park grass.
+	match district:
+		"park":
+			_add_rect(_blocks_root, centre - inner * 0.5, inner, COL_GRASS)
+			_build_park(centre, inner)
+			return
+		"industrial":
+			_add_rect(_blocks_root, centre - inner * 0.5, inner, COL_ASPHALT_YARD)
+		"commercial":
+			_add_rect(_blocks_root, centre - inner * 0.5, inner, COL_SIDEWALK.darkened(0.18))
+		_:
+			_add_rect(_blocks_root, centre - inner * 0.5, inner, COL_GRASS)
+
+	match district:
+		"residential":
+			_build_residential(centre, inner)
+		"commercial":
+			_build_commercial(centre, inner)
+		"industrial":
+			_build_industrial(centre, inner)
+		"park":
+			_build_park(centre, inner)
+			# The ground and the paths were already laid above; this block is
+			# a park, not a row of houses.
+			pass
+		_:
+			_build_residential(centre, inner)
+			_build_residential(centre, inner)
+			_build_residential(centre, inner)
+
+
+# ---------------------------------------------------------------- districts
+
+## Houses in a row facing the street, with sheds and the odd parked car.
+func _build_residential(centre: Vector2, inner: Vector2) -> void:
+	var houses := 2 if inner.x < 320.0 else 3
+	var spacing := inner.x / float(houses)
+	for i in houses:
+		var x := centre.x - inner.x * 0.5 + spacing * (float(i) + 0.5)
+		var y := centre.y + _rng.randf_range(-18.0, 18.0)
+		_spawn(BreakableBuilder.create_house(_rng.randi()), Vector2(x, y), 1.4)
+		# A shed in a back yard now and then.
+		if _rng.randf() < 0.4:
+			_spawn(
+				BreakableBuilder.create_shed(_rng.randi()),
+				Vector2(x + spacing * 0.35, y - inner.y * 0.30),
+				1.1
+			)
+		if _rng.randf() < 0.3:
+			_spawn(
+				BreakableBuilder.create_car(_rng.randi()),
+				Vector2(x - spacing * 0.3, y + inner.y * 0.36),
+				1.2
+			)
+		_scatter_cover(centre, inner, 2)
+
+
+## Taller buildings, crates and barrels — shops and offices along the street.
+func _build_commercial(centre: Vector2, inner: Vector2) -> void:
+	var buildings := 2 if inner.x < 360.0 else 3
+	var spacing := inner.x / float(buildings)
+	for i in buildings:
+		var x := centre.x - inner.x * 0.5 + spacing * (float(i) + 0.5)
+		_spawn(BreakableBuilder.create_building(_rng.randi()), Vector2(x, centre.y), 1.5)
+		if _rng.randf() < 0.5:
+			_spawn(
+				BreakableBuilder.create_crate(_rng.randi()),
+				Vector2(x + _rng.randf_range(-40.0, 40.0), centre.y + inner.y * 0.34),
+				1.2
+			)
+	_scatter_cover(centre, inner, 1)
+	# A car or two at the kerb.
+	if _rng.randf() < 0.6:
+		_spawn(
+			BreakableBuilder.create_car(_rng.randi()),
+			Vector2(centre.x + _rng.randf_range(-60.0, 60.0), centre.y + inner.y * 0.45),
+			1.3
+		)
+
+
+## Warehouses, big yards, lots of barrels and crates. Gaps between buildings
+## so there's room to fight.
+func _build_industrial(centre: Vector2, inner: Vector2) -> void:
+	var buildings := 1 if inner.x < 340.0 else 2
+	var spacing := inner.x / float(buildings)
+	for i in buildings:
+		var x := centre.x - inner.x * 0.5 + spacing * (float(i) + 0.5)
+		_spawn(
+			BreakableBuilder.create_building(_rng.randi()),
+			Vector2(x, centre.y - inner.y * 0.12),
+			1.7
+		)
+	# Yard clutter.
+	var clutter := 4 + _rng.randi() % 4
+	for i in clutter:
+		var pos := centre + Vector2(
+			_rng.randf_range(-inner.x * 0.42, inner.x * 0.42),
+			_rng.randf_range(inner.y * 0.10, inner.y * 0.42)
+		)
+		if _rng.randf() < 0.5:
+			_spawn(BreakableBuilder.create_barrel(_rng.randi()), pos, 1.15)
+		else:
+			_spawn(BreakableBuilder.create_crate(_rng.randi()), pos, 1.15)
+	_scatter_cover(centre, inner, 1)
+
+
+## Grass, paths, trees and a few benches worth of clutter.
+func _build_park(centre: Vector2, inner: Vector2) -> void:
+	# Crossing paths through the middle.
+	_add_rect(
+		_props_root,
+		Vector2(centre.x - inner.x * 0.5, centre.y - 9.0),
+		Vector2(inner.x, 18.0),
+		COL_PATH
+	)
+	_add_rect(
+		_props_root,
+		Vector2(centre.x - 9.0, centre.y - inner.y * 0.5),
+		Vector2(18.0, inner.y),
+		COL_PATH
+	)
+
+	# Planted beds in the four quarters.
+	for qx in [-1.0, 1.0]:
+		for qy in [-1.0, 1.0]:
+			var bed := centre + Vector2(inner.x * 0.24 * qx, inner.y * 0.24 * qy)
+			_add_circle(_props_root, bed, minf(inner.x, inner.y) * 0.16, COL_GRASS_LIGHT)
+			# A bench (a wall piece) and real trees to hide behind.
+			if _rng.randf() < 0.7:
+				_spawn(BreakableBuilder.create_wall(_rng.randi()), bed + Vector2(0, 34), 0.7)
+			_spawn_cover_cluster(bed, minf(inner.x, inner.y) * 0.34)
+
+
+## Scatter a few trees and bushes through a block for cover.
+func _scatter_cover(centre: Vector2, inner: Vector2, count: int) -> void:
+	for i in count:
+		var pos := centre + Vector2(
+			_rng.randf_range(-inner.x * 0.42, inner.x * 0.42),
+			_rng.randf_range(-inner.y * 0.38, inner.y * 0.38)
+		)
+		# Trees are placed by the level's vegetation pass, not as breakables.
+		if _rng.randf() < 0.5:
+			_spawn(BreakableBuilder.create_barrel(_rng.randi()), pos, 1.0)
+
+
+## A tight clump of trees and bushes, for parks.
+func _spawn_cover_cluster(centre: Vector2, radius: float) -> void:
+	# Bushes and crates as park clutter; trees come from the vegetation pass.
+	var clutter := 2 + _rng.randi() % 3
+	for i in clutter:
+		var pos := centre + Vector2(_rng.randf_range(-radius, radius), _rng.randf_range(-radius, radius))
+		_spawn(BreakableBuilder.create_crate(_rng.randi()), pos, _rng.randf_range(0.9, 1.2))
+
+
+# ------------------------------------------------------------------ drawing
+
+func _add_road(pos: Vector2, size: Vector2, horizontal: bool) -> void:
+	var parent := _roads_root
+	# Curbs first, slightly larger than the asphalt.
+	_add_rect(parent, pos - Vector2(3, 3), size + Vector2(6, 6), COL_CURB)
+	# The drawn asphalt from the tileset, laid tile by tile. Falls back to the
+	# flat colour if the tileset is missing.
+	if not _tile_fill(parent, pos, size, "ground_asphalt_a"):
+		_add_rect(parent, pos, size, COL_ROAD)
+
+	# Dashed centre line.
+	var line_size := Vector2(18.0, 3.0) if horizontal else Vector2(3.0, 18.0)
+	var step := 34.0
+	if horizontal:
+		var x := pos.x + 10.0
+		while x < pos.x + size.x - 10.0:
+			_add_rect(parent, Vector2(x, pos.y + size.y * 0.5 - 1.5), line_size, COL_LINE)
+			x += step
+	else:
+		var y := pos.y + 10.0
+		while y < pos.y + size.y - 10.0:
+			_add_rect(parent, Vector2(pos.x + size.x * 0.5 - 1.5, y), line_size, COL_LINE)
+			y += step
+
+
+## Lay one drawn tile across a rect, repeating it. Returns false if the
+## tileset is not available, so the caller can fall back.
+func _tile_fill(parent: Node2D, pos: Vector2, size: Vector2, tile_name: String) -> bool:
+	var tex := TileSetData.tile(tile_name)
+	if tex == null:
+		return false
+	var step := float(TileSetData.TILE)
+	# Snap the first tile to the rect's own corner and keep going past both
+	# edges, so no flat colour can show through anywhere along the road.
+	var y := pos.y
+	while y < pos.y + size.y:
+		var x := pos.x
+		while x < pos.x + size.x:
+			var spr := Sprite2D.new()
+			spr.texture = tex
+			spr.centered = false
+			spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			spr.position = Vector2(x, y)
+			parent.add_child(spr)
+			x += step
+		y += step
+	return true
+
+
+func _add_rect(parent: Node2D, pos: Vector2, size: Vector2, color: Color) -> void:
+	var rect := ColorRect.new()
+	rect.position = pos
+	rect.size = size
+	rect.color = color
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(rect)
+
+
+func _add_circle(parent: Node2D, centre: Vector2, radius: float, color: Color) -> void:
+	var node := _CirclePatch.new()
+	node.centre = centre
+	node.radius = radius
+	node.color = color
+	parent.add_child(node)
+
+
+func _spawn(item: Node2D, pos: Vector2, scale_factor: float) -> void:
+	if item == null:
+		return
+	# Nothing at all goes in the river or on the player's start position.
+	if _in_water(pos) or _near_spawn(pos):
+		item.queue_free()
+		return
+	_props_root.add_child(item)
+	item.global_position = pos
+	item.scale = Vector2(scale_factor, scale_factor)
+
+
+## Tiny helper node that draws a filled circle patch of ground.
+class _CirclePatch extends Node2D:
+	var centre: Vector2 = Vector2.ZERO
+	var radius: float = 10.0
+	var color: Color = Color.WHITE
+
+	func _ready() -> void:
+		z_index = 0
+		queue_redraw()
+
+	func _draw() -> void:
+		draw_circle(centre, radius, color)
