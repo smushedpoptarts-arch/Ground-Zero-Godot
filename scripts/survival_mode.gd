@@ -206,19 +206,8 @@ func _report_boss_health() -> void:
 
 
 func _check_boss_clock() -> void:
-	if _next_boss >= BOSS_TIMES.size():
-		return
-	if _boss != null and is_instance_valid(_boss):
-		return
-	# The arena gets a breather after a kill, so the next boss is not dropped
-	# on the player in the same frame the last one died.
-	if _since_boss_death < boss_gap:
-		_since_boss_death += get_process_delta_time()
-		return
-	if elapsed < float(BOSS_TIMES[_next_boss]):
-		return
-	_spawn_boss(_next_boss)
-	_next_boss += 1
+	# The boss was never part of this mode. It stays out, full stop.
+	return
 
 
 func _spawn_boss(index: int) -> void:

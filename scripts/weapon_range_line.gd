@@ -1,16 +1,22 @@
 extends Node2D
 
-## Per-weapon range indicator. Each weapon shows its reach its own way:
-##   rifle      one thin laser
-##   shotgun    one laser per pellet, fanned out
-##   flamethrower a wide soft band
-##   rocket     nothing at all (unlimited range)
+## Per-weapon range indicator. The laser sight is exactly as long as the
+## weapon's own bullet reach, so it stops where the rounds stop:
+##   rifle, SMG, sniper, revolver, pistol   one thin laser
+##   shotgun, rocket, flamethrower, grenade  nothing: these four are fired by
+##                                          feel, and a guide gave them away.
 
 const PlayerWeaponScript = preload("res://scripts/player_weapon.gd")
 
-@export var rifle_color: Color = Color(1.0, 0.15, 0.12, 0.5)
-@export var shotgun_color: Color = Color(1.0, 0.55, 0.12, 0.35)
-@export var flame_color: Color = Color(1.0, 0.45, 0.1, 0.28)
+## One tint per gun, so the laser reads as that weapon's sight.
+const SIGHT_COLORS := {
+	PlayerWeaponScript.Type.RIFLE: Color(1.0, 0.15, 0.12, 0.5),
+	PlayerWeaponScript.Type.SMG: Color(1.0, 0.72, 0.15, 0.5),
+	PlayerWeaponScript.Type.SNIPER: Color(0.92, 0.96, 1.0, 0.55),
+	PlayerWeaponScript.Type.REVOLVER: Color(1.0, 0.45, 0.10, 0.5),
+	PlayerWeaponScript.Type.PISTOL: Color(0.45, 0.75, 1.0, 0.5),
+}
+
 @export var line_width: float = 1.5
 
 var _player: Node
@@ -40,7 +46,13 @@ func _draw() -> void:
 		return
 
 	var weapon_type: int = _weapon.current_type
-	var reach: float = PlayerWeaponScript.WEAPON_RANGE.get(weapon_type, -1.0)
+	# No sight on the four weapons that are fired by feel.
+	if not SIGHT_COLORS.has(weapon_type):
+		return
+
+	# The line is the bullet's reach, taken from the same table the round is
+	# fired with, so the laser can never point past the gun's actual range.
+	var reach: float = float(PlayerWeaponScript.WEAPON_RANGE.get(weapon_type, -1.0))
 	if reach <= 0.0:
 		return
 
@@ -52,36 +64,15 @@ func _draw() -> void:
 	var start: Vector2 = muzzle.global_position if muzzle != null else pivot.global_position
 	var aim: float = pivot.global_rotation
 
-	match weapon_type:
-		PlayerWeaponScript.Type.RIFLE:
-			_draw_single(start, aim, reach, rifle_color, line_width)
-		# Shotgun and flamethrower deliberately draw no guide: the cone and the
-		# pellet fan gave the weapons away before you fired them.
+	_draw_single(start, aim, reach, SIGHT_COLORS[weapon_type], line_width)
 
 
 func _draw_single(start: Vector2, aim: float, reach: float, color: Color, width: float) -> void:
 	var dir := Vector2.RIGHT.rotated(aim)
-	draw_line(to_local(start), to_local(start + dir * reach), color, width)
-
-
-## One laser per pellet, matching the shotgun's actual spread.
-func _draw_shotgun(start: Vector2, aim: float, reach: float) -> void:
-	var spread := 0.30
-	var pellets := 9
-	var step := (spread * 2.0) / float(pellets - 1)
-	for i in pellets:
-		var angle := aim - spread + step * float(i)
-		var dir := Vector2.RIGHT.rotated(angle)
-		draw_line(to_local(start), to_local(start + dir * reach), shotgun_color, 1.0)
-
-
-## A soft wide band for the flamethrower's cone, fading out at the end.
-func _draw_band(start: Vector2, aim: float, reach: float) -> void:
-	var half := deg_to_rad(21.0)
-	var left := Vector2.RIGHT.rotated(aim - half) * reach
-	var right := Vector2.RIGHT.rotated(aim + half) * reach
-	draw_colored_polygon(
-		PackedVector2Array([to_local(start), to_local(start + left), to_local(start + right)]),
-		Color(flame_color.r, flame_color.g, flame_color.b, flame_color.a * 0.45)
-	)
-	draw_line(to_local(start), to_local(start + Vector2.RIGHT.rotated(aim) * reach), flame_color, 2.0)
+	var tip := to_local(start + dir * reach)
+	# Soft halo under the line, then the line itself, then a bright dot at the
+	# tip: the sight reads at a glance instead of as a faint hair.
+	draw_line(to_local(start), tip, Color(color.r, color.g, color.b, color.a * 0.25), width * 3.0)
+	draw_line(to_local(start), tip, color, width)
+	draw_circle(tip, width * 1.6, Color(color.r, color.g, color.b, minf(color.a * 1.5, 1.0)))
+	draw_circle(to_local(start), width * 1.1, Color(color.r, color.g, color.b, minf(color.a * 1.5, 1.0)))

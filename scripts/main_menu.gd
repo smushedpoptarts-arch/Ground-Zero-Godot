@@ -12,10 +12,12 @@ const MAIN_MUSIC := "menu"
 ## its own layout and nothing else moves.
 var supply_button: Button
 var supply_panel: Control
-## Which gun a run starts with. Same pattern as the shop: built in code and
-## added to the button column, so the scene's own layout stays put.
-var loadout_button: Button
+## Brought up when a mode is chosen. Built in code, so the scene's own layout
+## stays put.
 var loadout_panel: Control
+## Which mode the loadout screen is about to launch. -1 while nothing is
+## pending, which is what BACK leaves it at.
+var _pending_mode: int = -1
 @onready var settings_button: Button = $MenuButtons/SettingsButton
 @onready var leaderboards_button: Button = $MenuButtons/LeaderboardsButton
 @onready var credits_button: Button = $MenuButtons/CreditsButton
@@ -35,7 +37,7 @@ func _ready() -> void:
 	start_button.pressed.connect(_on_start_pressed)
 	survival_button.pressed.connect(_on_survival_pressed)
 	_make_supply_button()
-	_make_loadout_button()
+	_make_loadout_panel()
 	settings_button.pressed.connect(_on_settings_pressed)
 	leaderboards_button.pressed.connect(_on_leaderboards_pressed)
 	credits_button.pressed.connect(_on_credits_pressed)
@@ -95,28 +97,42 @@ func _on_supply_pressed() -> void:
 		supply_panel.call("_refresh")
 
 
-## The loadout, straight under the Supply Cache: the two are read together.
-func _make_loadout_button() -> void:
-	loadout_button = Button.new()
-	loadout_button.text = "LOADOUT"
-	loadout_button.custom_minimum_size = survival_button.custom_minimum_size
-	loadout_button.add_theme_font_size_override("font_size",
-		survival_button.get_theme_font_size("font_size"))
-	var column := survival_button.get_parent()
-	column.add_child(loadout_button)
-	column.move_child(loadout_button, supply_button.get_index() + 1)
-	loadout_button.pressed.connect(_on_loadout_pressed)
-
+## The loadout comes up on its own when a mode is chosen, so it needs no
+## button of its own: pick SURVIVAL or START, kit out, then launch.
+func _make_loadout_panel() -> void:
 	loadout_panel = Control.new()
 	loadout_panel.set_script(load("res://scripts/loadout_screen.gd"))
 	loadout_panel.visible = false
 	add_child(loadout_panel)
+	loadout_panel.connect("closed", _launch_pending)
+	loadout_panel.connect("cancelled", _on_loadout_closed)
 
 
-func _on_loadout_pressed() -> void:
+## Choosing a mode opens the loadout instead of launching straight away.
+func _open_loadout_for(mode: int) -> void:
+	_pending_mode = mode
+	if loadout_panel == null:
+		_launch_pending()
+		return
+	loadout_panel.visible = true
+	loadout_panel.call("_refresh")
+
+
+func _on_loadout_closed() -> void:
+	_pending_mode = -1
+
+
+## START RUN in the loadout: the mode that was chosen is launched with the gun
+## that was equipped.
+func _launch_pending() -> void:
+	var mode := _pending_mode
+	_pending_mode = -1
 	if loadout_panel != null:
-		loadout_panel.visible = true
-		loadout_panel.call("_refresh")
+		loadout_panel.visible = false
+	GameMode.mode = mode
+	RunCheckpoint.reset()
+	MusicManager.play("game", 1.2)
+	get_tree().change_scene_to_file(GAME_SCENE)
 
 
 ## Titles are Creepster, not the body font the theme hands every Label.
@@ -152,19 +168,12 @@ func _wire_sounds(node: Node) -> void:
 
 
 func _on_start_pressed() -> void:
-	GameMode.mode = MODE_CAMPAIGN
-	# A fresh run from the title always starts at level 1: the checkpoint only
-	# survives the reload a death causes, never a trip back to the menu.
-	RunCheckpoint.reset()
-	MusicManager.play("game", 1.2)
-	get_tree().change_scene_to_file(GAME_SCENE)
+	# Choosing a mode opens the loadout; START RUN there launches it.
+	_open_loadout_for(MODE_CAMPAIGN)
 
 
 func _on_survival_pressed() -> void:
-	GameMode.mode = MODE_SURVIVAL
-	RunCheckpoint.reset()
-	MusicManager.play("game", 1.2)
-	get_tree().change_scene_to_file(GAME_SCENE)
+	_open_loadout_for(MODE_SURVIVAL)
 
 
 func _on_settings_pressed() -> void:

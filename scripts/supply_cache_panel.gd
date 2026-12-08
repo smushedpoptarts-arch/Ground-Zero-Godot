@@ -129,6 +129,11 @@ func _row(entry: Dictionary) -> Control:
 		detail.add_theme_color_override("font_color", Color(0.55, 0.58, 0.52))
 	else:
 		detail.text = String(entry["detail"])
+	# The real ladder is always on screen, even while everything is unlocked for
+	# testing, so the survivor level each item wants is never hidden.
+	var needs: int = SupplyCache.unlock_level(id)
+	if needs > 1:
+		detail.text += "   ·   needs Lv %d" % needs
 	text.add_child(detail)
 
 	var owned_label := Label.new()

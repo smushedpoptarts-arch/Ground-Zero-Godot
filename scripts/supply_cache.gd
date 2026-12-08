@@ -25,9 +25,16 @@ const SAVE_PATH := "user://cache.cfg"
 ##   id        saved key
 ##   label     what the shop calls it
 ##   detail    the one line under it
+## Which slot an item goes in, when the player carries it. One item per slot
+## per run. "" means the item is not carried at all: it is a permanent unlock.
+const SLOT_LETHAL := "lethal"
+const SLOT_TACTICAL := "tactical"
+
 ##   cost      scrap for the FIRST one; each repeat costs more
 ##   max       how many can ever be bought
 ##   kind      what it does, read by _apply()
+##   slot      lethal or tactical: the slot it can be carried in. Omitted for
+##             items that are permanent unlocks rather than kit.
 const STOCK: Array[Dictionary] = [
 	{"id": "vitality", "label": "Field Dressing", "detail": "+10 starting max HP, permanently",
 		"cost": 120, "max": 10, "kind": "max_hp"},
@@ -35,25 +42,25 @@ const STOCK: Array[Dictionary] = [
 		"cost": 150, "max": 12, "kind": "damage"},
 	{"id": "speed", "label": "Broken-In Boots", "detail": "+3% movement speed",
 		"cost": 130, "max": 8, "kind": "speed"},
-	{"id": "sparkler", "label": "Sparkler Crate", "detail": "+1 sparkler bomb at the start of every run",
-		"cost": 200, "max": 6, "kind": "sparkler"},
+	{"id": "sparkler", "label": "Sparkler Crate", "detail": "+1 sparkler bomb per level",
+		"cost": 200, "max": 6, "kind": "sparkler", "slot": "lethal"},
 	{"id": "dash", "label": "Quick Feet", "detail": "Dash comes back 6% sooner",
 		"cost": 180, "max": 6, "kind": "dash"},
 	{"id": "shield", "label": "Riot Shield", "detail": "A shield that soaks one hit, one more each time",
-		"cost": 400, "max": 3, "kind": "shield"},
-	{"id": "aura", "label": "Rot Aura", "detail": "Aura slot unlocked: burns whatever stands near you",
-		"cost": 600, "max": 1, "kind": "aura"},
+		"cost": 400, "max": 3, "kind": "shield", "slot": "tactical"},
+	{"id": "aura", "label": "Rot Aura", "detail": "Burns whatever stands near you",
+		"cost": 600, "max": 1, "kind": "aura", "slot": "tactical"},
 	{"id": "xp", "label": "Field Notes", "detail": "+5% XP from everything",
 		"cost": 160, "max": 8, "kind": "xp"},
 	{"id": "revive", "label": "Adrenaline Shot", "detail": "Come back once per run with half health",
-		"cost": 900, "max": 2, "kind": "revive"},
+		"cost": 900, "max": 2, "kind": "revive", "slot": "tactical"},
 	# ---- everything below unlocks as the survivor levels up permanently ----
 	{"id": "drone", "label": "Spotter Drone", "detail": "A drone that follows you and fires on its own",
-		"cost": 1400, "max": 3, "kind": "drone", "unlock": 4},
+		"cost": 1400, "max": 3, "kind": "drone", "slot": "tactical", "unlock": 4},
 	{"id": "cloak", "label": "Fog Cloak", "detail": "The horde loses you for two seconds after a hit",
-		"cost": 1200, "max": 2, "kind": "cloak", "unlock": 6},
+		"cost": 1200, "max": 2, "kind": "cloak", "slot": "tactical", "unlock": 6},
 	{"id": "weapon_mod", "label": "Weapon Mod Kit", "detail": "One extra mod slot on every gun you carry",
-		"cost": 1600, "max": 3, "kind": "mod", "unlock": 8},
+		"cost": 1600, "max": 3, "kind": "mod", "slot": "tactical", "unlock": 8},
 	{"id": "gun_smg", "label": "Unlock: Compact SMG", "detail": "The SMG can be chosen at the start of a run",
 		"cost": 800, "max": 1, "kind": "unlock_weapon", "unlock": 3},
 	{"id": "gun_sniper", "label": "Unlock: Bolt Sniper", "detail": "The sniper can be chosen at the start of a run",
@@ -62,8 +69,8 @@ const STOCK: Array[Dictionary] = [
 		"cost": 1100, "max": 1, "kind": "unlock_weapon", "unlock": 7},
 	{"id": "gun_grenade", "label": "Unlock: Grenade Launcher", "detail": "The grenade launcher can be chosen at the start of a run",
 		"cost": 1800, "max": 1, "kind": "unlock_weapon", "unlock": 9},
-	{"id": "bomb_bundle", "label": "Sparkler Bundle", "detail": "+3 sparkler bombs at the start of every run",
-		"cost": 700, "max": 3, "kind": "sparkler", "unlock": 2},
+	{"id": "bomb_bundle", "label": "Sparkler Bundle", "detail": "+3 sparkler bombs per level",
+		"cost": 700, "max": 3, "kind": "sparkler", "slot": "lethal", "unlock": 2},
 ]
 
 ## Total XP ever earned, and XP not yet spent. `scrap` keeps the old name so
@@ -74,6 +81,58 @@ var survivor_level: int = 1
 ## XP banked toward the next permanent level.
 var survivor_xp: int = 0
 var owned: Dictionary = {}
+## The item carried in each slot, or "" when the slot is empty. One item per
+## slot: putting one in clears whatever was there. Saved, so the kit survives a
+## restart, and cleared when a run begins.
+var loadout_items: Dictionary = {}
+
+
+## Which slot an item goes in ("lethal", "tactical"), or "" for items that are
+## permanent unlocks rather than kit.
+func slot_of(id: String) -> String:
+	var entry := _entry(id)
+	return String(entry.get("slot", ""))
+
+
+## The item in a slot, or "" when it is empty.
+func equipped_in(slot: String) -> String:
+	for id in loadout_items:
+		if slot_of(String(id)) == slot:
+			return String(id)
+	return ""
+
+
+## Name of the item in a slot, for the loadout screen's summary line.
+func slot_label(slot: String) -> String:
+	var id := equipped_in(slot)
+	if id == "":
+		return "%s: empty" % slot.capitalize()
+	var entry := _entry(id)
+	return "%s: %s" % [slot.capitalize(), String(entry.get("label", id))]
+
+
+## Put an owned item in its slot. Returns false if it is not owned, or if the
+## item has no slot to go in.
+func equip_item(id: String) -> bool:
+	var slot := slot_of(id)
+	if slot == "" or count(id) <= 0:
+		return false
+	# One per slot: clear whatever was there first.
+	loadout_items.clear() if slot == "" else loadout_items.erase(equipped_in(slot))
+	loadout_items[id] = 1
+	save_cache()
+	changed.emit()
+	return true
+
+
+## Empty a slot.
+func clear_slot(slot: String) -> void:
+	var id := equipped_in(slot)
+	if id == "":
+		return
+	loadout_items.erase(id)
+	save_cache()
+	changed.emit()
 ## True while the player is on a survival board. Scenery asks this before it
 ## makes itself solid, because the arena has no map of its own yet and nothing
 ## on it may block the player. Set by LevelManager.start_survival().
@@ -86,6 +145,28 @@ var chosen_weapon: int = 0
 func _ready() -> void:
 	survival_board = false
 	load_cache()
+
+
+## ---- the loadout: what this run carries -----------------------------------
+
+## How many of an item are packed for the next run.
+func carried(id: String) -> int:
+	return int(loadout_items.get(id, 0))
+
+
+## Total XP the player has to spend.
+func spendable() -> int:
+	return scrap
+
+
+## The run has begun: the kit is spent. Everything packed is now the run's,
+## and the next run starts from an empty pack.
+func consume_loadout() -> Dictionary:
+	var taken := loadout_items.duplicate()
+	loadout_items.clear()
+	save_cache()
+	changed.emit()
+	return taken
 
 
 ## How many of an item the player owns.
@@ -130,7 +211,16 @@ func _ladder_level(id: String) -> int:
 	return LADDER_START + order
 
 
+## TESTING SWITCH. While this is true every item is buyable and every gun is
+## selectable, whatever the survivor level — but the level each one needs is
+## still printed on screen, so the real ladder stays visible while testing.
+## Turn it off to put the locks back.
+@export var unlock_everything: bool = true
+
+
 func is_unlocked(id: String) -> bool:
+	if unlock_everything:
+		return true
 	return survivor_level >= unlock_level(id)
 
 
@@ -228,6 +318,8 @@ func bonus_mod_slots() -> int:
 ## Which guns the player may start a run with. The rifle, shotgun, rocket and
 ## flamethrower are always there; the rest are bought.
 func weapon_unlocked(weapon_type: int) -> bool:
+	if unlock_everything:
+		return true
 	match weapon_type:
 		5:
 			return count("gun_smg") > 0
@@ -263,6 +355,11 @@ func save_cache() -> void:
 	cfg.set_value("cache", "chosen_weapon", chosen_weapon)
 	for id in owned:
 		cfg.set_value("owned", String(id), int(owned[id]))
+	# The pack is rebuilt every run, but it is saved so a crash does not eat it.
+	if cfg.has_section("loadout"):
+		cfg.erase_section("loadout")
+	for id in loadout_items:
+		cfg.set_value("loadout", String(id), int(loadout_items[id]))
 	cfg.save(SAVE_PATH)
 
 
@@ -278,6 +375,10 @@ func load_cache() -> void:
 	if cfg.has_section("owned"):
 		for key in cfg.get_section_keys("owned"):
 			owned[key] = int(cfg.get_value("owned", key, 0))
+	loadout_items.clear()
+	if cfg.has_section("loadout"):
+		for key in cfg.get_section_keys("loadout"):
+			loadout_items[key] = int(cfg.get_value("loadout", key, 0))
 
 
 ## Only for a deliberate reset, which the shop asks about before doing.
@@ -287,6 +388,7 @@ func reset_cache() -> void:
 	survivor_xp = 0
 	chosen_weapon = 0
 	owned.clear()
+	loadout_items.clear()
 	save_cache()
 	changed.emit()
 

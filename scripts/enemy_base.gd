@@ -294,17 +294,24 @@ func take_damage(amount: int) -> void:
 	FXManager.hit_stop()
 
 
-## Lifesteal upgrade: every hit heals the player.
+## Lifesteal upgrade: every hit heals the player, with the gun that landed it.
+## Reading the global `lifesteal` instead meant a card taken on one gun paid out
+## on every gun, and a card taken on another paid out on none.
 func _apply_lifesteal() -> void:
 	var player := get_tree().get_first_node_in_group("player")
 	if player == null:
 		return
 	var stats := player.get_node_or_null("PlayerStats")
-	if stats == null or stats.lifesteal <= 0:
+	if stats == null:
+		return
+	var weapon := player.get_node_or_null("PlayerWeapon")
+	var gun: int = int(weapon.current_type) if weapon != null and "current_type" in weapon else -1
+	var amount: int = stats.get_lifesteal(gun) if stats.has_method("get_lifesteal") else int(stats.lifesteal)
+	if amount <= 0:
 		return
 	var hp := player.get_node_or_null("Health")
 	if hp != null and hp.has_method("heal"):
-		hp.heal(stats.lifesteal)
+		hp.heal(amount)
 
 
 func apply_difficulty(level: int) -> void:
